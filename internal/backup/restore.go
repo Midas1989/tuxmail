@@ -465,6 +465,9 @@ func restoreReplace(ctx context.Context, ex *Extracted, opts RestoreOptions, res
 	}
 	// Prepare the new database next to the extracted one (schema
 	// migration, account selection) before touching the data directory.
+	if err := CheckSnapshot(ctx, ex.DBPath()); err != nil {
+		return err
+	}
 	src, err := store.Open(ctx, ex.DBPath())
 	if err != nil {
 		return fmt.Errorf("backup: open snapshot: %w", err)
@@ -580,6 +583,9 @@ func copyBlobs(from, to *blob.Store, hashes []string) (int, error) {
 func restoreMerge(ctx context.Context, ex *Extracted, opts RestoreOptions, res *RestoreResult) error {
 	if opts.Store == nil {
 		return errors.New("backup: merge needs the live store")
+	}
+	if err := CheckSnapshot(ctx, ex.DBPath()); err != nil {
+		return err
 	}
 	src, err := store.Open(ctx, ex.DBPath())
 	if err != nil {

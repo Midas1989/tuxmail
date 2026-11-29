@@ -3,8 +3,10 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
@@ -348,6 +350,12 @@ type ceremonyState struct {
 	Purpose string `json:"tuxmailPurpose,omitempty"`
 	// Bind ties the ceremony to one object (the device approval: the user code).
 	Bind string `json:"tuxmailBind,omitempty"`
+	// RPID and Origin are the relying party (derived from public_url) the
+	// ceremony was issued for. Finishing requires the same, so a challenge
+	// cannot be completed against another host or after the configured server
+	// address changed (M-6, server side).
+	RPID   string `json:"tuxmailRPID,omitempty"`
+	Origin string `json:"tuxmailOrigin,omitempty"`
 }
 
 // putPasskeyChallenge stores the ceremony state and returns the opaque id the
@@ -357,7 +365,8 @@ func (s *Service) putPasskeyChallenge(ctx context.Context, kind, purpose string,
 }
 
 func (s *Service) putBoundChallenge(ctx context.Context, kind, purpose, bind string, userID int64, sd *webauthn.SessionData) (string, error) {
-	data, err := json.Marshal(ceremonyState{SessionData: *sd, Purpose: purpose, Bind: bind})
+	rpID, origin, _ := s.cfg.PasskeyRP()
+	data, err := json.Marshal(ceremonyState{SessionData: *sd, Purpose: purpose, Bind: bind, RPID: rpID, Origin: origin})
 	if err != nil {
 		return "", err
 	}
@@ -401,6 +410,10 @@ func (s *Service) takeBoundChallenge(ctx context.Context, id, kind, purpose, bin
 	}
 	var st ceremonyState
 	if err := json.Unmarshal(data, &st); err != nil || st.Purpose != purpose || subtle.ConstantTimeCompare([]byte(st.Bind), []byte(bind)) != 1 {
+		return nil, ErrPasskeyChallenge
+	}
+	// The ceremony must be completed for the relying party it was issued for.
+	if rpID, origin, _ := s.cfg.PasskeyRP(); st.RPID == "" || st.RPID != rpID || st.Origin != origin {
 		return nil, ErrPasskeyChallenge
 	}
 	return &st.SessionData, nil
@@ -779,6 +792,12 @@ func (s *Service) finishDiscoverableLogin(ctx context.Context, wa *webauthn.WebA
 	}
 	if allowOrigin != nil && !allowOrigin(parsed.Response.CollectedClientData.Origin) {
 		return fail("(passkey)", "origin not allowed here")
+	}
+	// The library checks this as well; it is repeated here because an app
+	// origin (android:apk-key-hash:...) is the same for every server and only
+	// the RP ID hash ties the assertion to this server.
+	if want := sha256.Sum256([]byte(rpID)); !bytes.Equal(parsed.Response.AuthenticatorData.RPIDHash, want[:]) {
+		return fail("(passkey)", "relying party hash does not match this server")
 	}
 
 	var row *passkeyRow
