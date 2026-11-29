@@ -77,3 +77,12 @@ describe('translator', () => {
     expect(merged['nav.chats']).toBe(EN['nav.chats']);
   });
 });
+
+describe('built-in language list', () => {
+  it('BUILTIN_METAS matches the meta block of the files', async () => {
+    const { BUILTIN_METAS } = await import('./index.svelte');
+    expect(BUILTIN_METAS.en).toBeDefined();
+    expect(en.meta).toMatchObject(BUILTIN_METAS.en);
+    expect(de.meta).toMatchObject(BUILTIN_METAS.de);
+  });
+});
