@@ -9,6 +9,10 @@ const target = document.getElementById('app')!;
 // The app state chooses its transport when it is imported: the desktop app
 // first asks its core whether it works through a server (lib/desktop/bridge.ts).
 async function boot(): Promise<void> {
+  // Only the active language file is bundled into the start; wait for it so no
+  // untranslated keys flash (prefs loads it from the stored preference).
+  const { prefs } = await import('./lib/state/prefs.svelte');
+  await prefs.localeReady;
   await prepareDesktopBridge();
   // Android app (Capacitor): server profile, login and app lock come first;
   // the native bridge is a separate chunk that never loads in browsers/Wails.

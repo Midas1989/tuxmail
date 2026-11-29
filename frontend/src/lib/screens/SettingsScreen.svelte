@@ -28,11 +28,9 @@
   import X from '@lucide/svelte/icons/x';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import en from '$locales/en.json';
-  import de from '$locales/de.json';
   import { admin, app, security, team, connection } from '../state';
-  import { t, type MessageKey } from '../i18n/index.svelte';
-  import { flatten, type Dict } from '../i18n/core';
+  import { i18n, t, type MessageKey } from '../i18n/index.svelte';
+  import type { Dict } from '../i18n/core';
   import { isNativeShell } from '../platform';
   import { desktopWindow } from '../native/window.svelte';
   import { BACK_EVENT } from '../native/navigation';
@@ -209,9 +207,15 @@
 
   // ----- search -----------------------------------------------------------------------------
   let query = $state('');
-  let dicts: Dict[] | null = null;
+  // The search also matches the other languages: their files load on the first query.
+  let dicts = $state<Dict[]>([]);
+  let dictsRequested = false;
+  $effect(() => {
+    if (!query.trim() || dictsRequested) return;
+    dictsRequested = true;
+    void i18n.allDicts().then((d) => (dicts = d));
+  });
   function translators(): Translate[] {
-    dicts ??= [flatten(en), flatten(de)];
     return [(k) => t(k), ...dicts.map((d) => (k: MessageKey) => d[k] ?? '')];
   }
   const hits = $derived(query.trim() ? searchSettings(query, env, translators()) : []);

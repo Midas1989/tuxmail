@@ -85,8 +85,11 @@ class Prefs {
     return this.theme === 'system' ? (this.systemDark ? 'dark' : 'light') : this.theme;
   }
 
+  /** Resolves when the file of the selected language is loaded (main.ts awaits it before mounting). */
+  localeReady: Promise<void> = Promise.resolve();
+
   private applyI18n() {
-    i18n.locale = i18n.resolve(this.locale);
+    this.localeReady = i18n.use(this.locale).catch(() => {});
     i18n.region = this.region;
   }
 
