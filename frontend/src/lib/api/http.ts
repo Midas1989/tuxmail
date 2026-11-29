@@ -211,7 +211,7 @@
 // keeps the tokens in the secret store; the HTTP variant exists for completeness.
 
 import { activityHeaders } from '../activity';
-import type { Api, ConversationQuery, ConversationRef, ItemsQuery, MessageQuery, TransportKind, Unsubscribe } from './api';
+import type { Api, ConversationQuery, ConversationRef, ItemsQuery, MessageQuery, MessageScope, TransportKind, Unsubscribe } from './api';
 import { ApiError, EventHub } from './api';
 import type { ConversationScope } from './api';
 import type { AuthConfigInfo, AuthMe, AuthProfileUpdate, AuthSession, AuthUser, PasswordChange, Reauth, TotpEnrollment } from './security';
@@ -456,6 +456,17 @@ export class HttpTransport implements Api {
       q: q.search,
     });
     return this.request('GET', `/api/messages${qs}`);
+  }
+  searchServerHits(search: string, scope: MessageScope): Promise<MessageSummary[]> {
+    const qs = buildQuery({
+      scope: scope.kind,
+      folderId: scope.kind === 'folder' ? scope.folderId : undefined,
+      role: scope.kind === 'unified' ? scope.role : undefined,
+      tagId: scope.kind === 'tag' ? scope.tagId : undefined,
+      searchFolderId: scope.kind === 'searchFolder' ? scope.searchFolderId : undefined,
+      q: search,
+    });
+    return this.request('GET', `/api/message-search/server${qs}`);
   }
   async getMessage(id: number): Promise<MessageDetail> {
     const d = await this.request<MessageDetail>('GET', `/api/messages/${id}`);

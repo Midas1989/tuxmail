@@ -128,6 +128,8 @@
       "label": "Nachrichtenliste",
       "noResults": "Keine Treffer",
       "noResultsHint": "Versuche einen anderen Suchbegriff.",
+      "serverHits": "Auf dem Mailserver gefunden",
+      "serverSearching": "Mailserver wird durchsucht …",
       "noSubject": "(kein Betreff)",
       "toPrefix": "An: {names}",
       "unknownSender": "Unbekannt",

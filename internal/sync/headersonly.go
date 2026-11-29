@@ -11,6 +11,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/Midas1989/Mailclient/internal/domain"
@@ -388,7 +389,8 @@ func looksEncrypted(r io.Reader) (bool, error) {
 // accountIDs is empty) for mails containing text and returns the ids of the
 // local mails kept with header only among the matches: their body is not
 // in the local index. Only accounts that keep older mails with header only
-// and providers that can search (domain.TextSearcher) are asked; it is
+// (any rule with an age limit: the day count of the account or this device,
+// the older "recent" policy and its 30 day default) and providers that can search (domain.TextSearcher) are asked; it is
 // best effort and stops quietly at ctx (a timeout of the caller).
 func (m *Manager) ServerSearch(ctx context.Context, accountIDs []int64, text string, limit int) []int64 {
 	m.mu.Lock()
@@ -406,8 +408,8 @@ func (m *Manager) ServerSearch(ctx context.Context, accountIDs []int64, text str
 		if ctx.Err() != nil || len(out) >= limit {
 			break
 		}
-		if r := w.contentRule(); r.cutoff(m.now()).IsZero() || !r.release {
-			continue // everything is stored and indexed locally, or no day count set
+		if w.contentRule().cutoff(m.now()).IsZero() {
+			continue // everything is stored and indexed locally
 		}
 		for _, id := range w.serverSearch(ctx, text, limit-len(out)) {
 			if !seen[id] {
@@ -434,16 +436,23 @@ func (w *Worker) serverSearch(ctx context.Context, text string, limit int) []int
 			continue
 		}
 		var ids []string
+		var hits []domain.TextHit
 		// The provider is shared with the sync: do not wait beyond ctx for it.
 		done := make(chan error, 1)
 		go func() {
 			done <- w.withProvider(ctx, func(p domain.MailProvider) error {
-				ts, ok := p.(domain.TextSearcher)
-				if !ok {
+				var err error
+				switch ts := p.(type) {
+				case domain.TextHitSearcher:
+					hits, err = ts.SearchTextHits(ctx, f.RemoteID, text, limit)
+				case domain.TextSearcher:
+					ids, err = ts.SearchText(ctx, f.RemoteID, text, limit)
+					for i := len(ids) - 1; i >= 0; i-- { // newest first
+						hits = append(hits, domain.TextHit{ID: ids[i]})
+					}
+				default:
 					return errNoTextSearch
 				}
-				var err error
-				ids, err = ts.SearchText(ctx, f.RemoteID, text, limit)
 				return err
 			})
 		}()
@@ -459,14 +468,66 @@ func (w *Worker) serverSearch(ctx context.Context, text string, limit int) []int
 				continue
 			}
 		}
-		for i := len(ids) - 1; i >= 0 && len(out) < limit; i-- { // newest first
-			msg, err := w.m.st.FindMessageByLocation(ctx, f.ID, ids[i])
-			if err == nil && msg.BlobHash == "" && msg.State == store.StateLive {
-				out = append(out, msg.ID)
+		for _, id := range w.locateHits(ctx, f, hits) {
+			if len(out) < limit {
+				out = append(out, id)
 			}
 		}
 	}
 	return out
+}
+
+// locateHits maps the hits of a folder to local mails kept with header only.
+// A hit with a remote id is found by its location. A hit without (Exchange
+// ActiveSync names mailbox search results by LongId, not by the ServerId of
+// the sync) is matched by received time (to the second), subject and, if
+// both sides have one, sender; it counts only if exactly one local mail of
+// the folder fits, ambiguous hits are skipped.
+func (w *Worker) locateHits(ctx context.Context, f domain.Folder, hits []domain.TextHit) []int64 {
+	var times []time.Time
+	for _, h := range hits {
+		if h.ID == "" && !h.ReceivedAt.IsZero() {
+			times = append(times, h.ReceivedAt)
+		}
+	}
+	var cands []store.Message
+	if len(times) > 0 {
+		cands, _ = w.m.st.FindMessagesByReceivedAt(ctx, f.ID, times)
+	}
+	var out []int64
+	seen := map[int64]bool{}
+	for _, h := range hits {
+		var msg store.Message
+		if h.ID != "" {
+			m, err := w.m.st.FindMessageByLocation(ctx, f.ID, h.ID)
+			if err != nil {
+				continue
+			}
+			msg = m
+		} else {
+			var found []store.Message
+			for _, c := range cands {
+				if c.ReceivedAt.Unix() == h.ReceivedAt.Unix() && sameSubject(c.Subject, h.Subject) &&
+					(h.FromEmail == "" || c.From == "" || strings.EqualFold(c.From, h.FromEmail)) {
+					found = append(found, c)
+				}
+			}
+			if len(found) != 1 {
+				continue // no or ambiguous match
+			}
+			msg = found[0]
+		}
+		if msg.BlobHash == "" && msg.State == store.StateLive && !seen[msg.ID] {
+			seen[msg.ID] = true
+			out = append(out, msg.ID)
+		}
+	}
+	return out
+}
+
+func sameSubject(a, b string) bool {
+	norm := func(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
+	return norm(a) == norm(b)
 }
 
 var errNoTextSearch = errors.New("sync: provider cannot search text")

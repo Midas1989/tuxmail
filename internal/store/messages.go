@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/Midas1989/Mailclient/internal/domain"
@@ -244,6 +245,29 @@ func (s *Store) FindMessageByFingerprint(ctx context.Context, accountID int64, f
 func (s *Store) FindMessageByLocation(ctx context.Context, folderID int64, remoteRef string) (Message, error) {
 	return s.findOne(ctx, `id = (SELECT message_id FROM message_locations WHERE folder_id = ? AND remote_ref = ?)`,
 		folderID, remoteRef)
+}
+
+// FindMessagesByReceivedAt returns the live messages located in a folder
+// whose received time (to the second) is one of times; used to map server
+// search hits that carry no remote id to local mails.
+func (s *Store) FindMessagesByReceivedAt(ctx context.Context, folderID int64, times []time.Time) ([]Message, error) {
+	if len(times) == 0 {
+		return nil, nil
+	}
+	args := []any{folderID}
+	ph := make([]string, 0, len(times))
+	for _, t := range times {
+		ph = append(ph, "?")
+		args = append(args, t.Unix())
+	}
+	// #nosec G202 -- only generated "?" placeholders are concatenated; all values are bound parameters
+	rows, err := s.q(ctx).QueryContext(ctx, `SELECT `+prefixed("m.", messageCols)+` FROM messages m
+		JOIN message_locations l ON l.message_id = m.id
+		WHERE l.folder_id = ? AND m.state = 'live' AND m.received_at IN (`+strings.Join(ph, ",")+`)`, args...)
+	if err != nil {
+		return nil, err
+	}
+	return collect(rows, scanMessage)
 }
 
 // ListMessagesByConversation returns the live messages of a conversation in chronological order.

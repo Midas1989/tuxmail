@@ -5,6 +5,7 @@ package domain
 import (
 	"context"
 	"io"
+	"time"
 )
 
 // MailProvider is implemented by IMAP, POP3, EAS, Graph, EWS, JMAP and Gmail providers.
@@ -43,6 +44,25 @@ type PartialFetcher interface {
 // returns the ids of the matches, newest last, at most limit.
 type TextSearcher interface {
 	SearchText(ctx context.Context, folderRemoteID, text string, limit int) ([]string, error)
+}
+
+// TextHit is one match of a server-side text search. ID is the remote id of
+// the message in its folder (RemoteRef.ID) or empty if the server did not
+// name it; then the sync engine locates the local mail by the header data.
+type TextHit struct {
+	ID         string
+	Subject    string
+	FromEmail  string // lower case, may be empty
+	ReceivedAt time.Time
+}
+
+// TextHitSearcher is implemented by providers whose server search does not
+// reliably name the messages by their remote id (Exchange ActiveSync: a
+// mailbox search returns a LongId, ServerId only on some servers). It
+// returns at most limit matches of the folder, newest first. The sync
+// engine prefers it to TextSearcher.
+type TextHitSearcher interface {
+	SearchTextHits(ctx context.Context, folderRemoteID, text string, limit int) ([]TextHit, error)
 }
 
 // ExistenceChecker is implemented by providers that can confirm cheaply that

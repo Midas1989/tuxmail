@@ -77,6 +77,12 @@ func Routes(opts Options) []Route {
 				TagID: qInt64(r, "tagId"), SearchFolderID: qInt64(r, "searchFolderId")}, Offset: qInt(r, "offset"), Limit: qInt(r, "limit"), Search: q.Get("q")}
 			send(w)(a.ListMessages(r.Context(), mq))
 		}},
+		{"GET /api/message-search/server", func(w w, r r, a A) {
+			q := r.URL.Query()
+			sc := app.MessageScope{Kind: q.Get("scope"), FolderID: qInt64(r, "folderId"), Role: q.Get("role"),
+				TagID: qInt64(r, "tagId"), SearchFolderID: qInt64(r, "searchFolderId")}
+			send(w)(a.SearchServerHits(r.Context(), q.Get("q"), sc))
+		}},
 		{"GET /api/messages/{id}", withID(func(w w, r r, a A, id int64) { send(w)(a.GetMessage(r.Context(), id)) })},
 		{"GET /api/messages/{id}/conversation", withID(func(w w, r r, a A, id int64) {
 			send(w)(a.ConversationForMessage(r.Context(), id, r.URL.Query().Get("grouping")))

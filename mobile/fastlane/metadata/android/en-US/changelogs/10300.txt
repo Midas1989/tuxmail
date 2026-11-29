@@ -1,1 +1,1 @@
-Update notice with download, faster opening of mails, security and stability improvements.
+Search on the mail server without downloading, update notice with download, faster opening of mails, security improvements.

@@ -239,6 +239,10 @@ func (c *Client) search(ctx context.Context, store *wbxml.Node) (*wbxml.Node, er
 // SearchMailbox runs a free-text search, optionally limited to one folder
 // (with subfolders), and returns up to limit results.
 func (c *Client) SearchMailbox(ctx context.Context, query, collectionID string, limit int) ([]SearchResult, error) {
+	return c.searchMailbox(ctx, query, collectionID, limit, collectionID != "")
+}
+
+func (c *Client) searchMailbox(ctx context.Context, query, collectionID string, limit int, deep bool) ([]SearchResult, error) {
 	if limit <= 0 || limit > 100 {
 		limit = 100
 	}
@@ -248,7 +252,7 @@ func (c *Client) SearchMailbox(ctx context.Context, query, collectionID string, 
 	}
 	and.Add(wbxml.S("Search:FreeText", query))
 	opts := wbxml.E("Search:Options", wbxml.S("Search:Range", "0-"+strconv.Itoa(limit-1)), wbxml.E("Search:RebuildResults"))
-	if collectionID != "" {
+	if deep {
 		opts.Add(wbxml.E("Search:DeepTraversal"))
 	}
 	opts.Add(wbxml.E("AirSyncBase:BodyPreference", wbxml.S("AirSyncBase:Type", "1"),

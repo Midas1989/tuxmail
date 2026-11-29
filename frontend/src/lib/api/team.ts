@@ -213,7 +213,7 @@ export interface TeamClient {
 /** Methods of Api that read or change mailbox data and therefore go to the team mailbox while one is open. */
 export const TEAM_METHODS = new Set<string>([
   'listAccounts', 'listIdentities', 'listSignatures', 'listPersons', 'frequentContacts', 'listFolders',
-  'listMessages', 'getMessage', 'conversationForMessage', 'move', 'setFlags',
+  'listMessages', 'searchServerHits', 'getMessage', 'conversationForMessage', 'move', 'setFlags',
   'listConversations', 'getConversation', 'listConversationItems', 'markConversationRead', 'updateConversation',
   'reactToItem', 'getDraft', 'saveDraft', 'deleteDraft', 'send', 'uploadAttachment', 'listSnippets', 'saveSnippet', 'deleteSnippet',
   'listTags', 'setItemTags', 'search',

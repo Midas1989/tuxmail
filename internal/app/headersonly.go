@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Midas1989/Mailclient/internal/domain"
 	"github.com/Midas1989/Mailclient/internal/store"
@@ -346,4 +347,50 @@ func (a *App) serverSearchHits(ctx context.Context, q SearchQuery, out *SearchRe
 		n++
 	}
 	return n
+}
+
+// minServerSearchRunes is the shortest text the quick search of the mail
+// list sends to the mail servers.
+const minServerSearchRunes = 3
+
+// SearchServerHits asks the mail servers (IMAP SEARCH, Exchange ActiveSync
+// Search) for mails of the list scope whose content matches text and which
+// are kept with header only here, so that the local index cannot find them.
+// It is the second step of the quick search of the mail list: the local
+// result is shown first, this one is added below it. Best effort: no mail
+// sync, a paused local sync (server mode, thin client), a short text or a
+// timeout give an empty list, never an error.
+func (a *App) SearchServerHits(ctx context.Context, text string, scope MessageScope) ([]MessageSummary, error) {
+	text = strings.TrimSpace(text)
+	if a.mgr == nil || utf8.RuneCountInString(text) < minServerSearchRunes || a.cr.localPaused.Load() {
+		return []MessageSummary{}, nil
+	}
+	f, err := a.messageFilter(ctx, scope)
+	if err != nil {
+		return nil, err
+	}
+	sctx, cancel := context.WithTimeout(ctx, serverSearchTimeout)
+	defer cancel()
+	ids := a.mgr.ServerSearch(sctx, nil, text, serverHitLimit)
+	if len(ids) == 0 {
+		return []MessageSummary{}, nil
+	}
+	f.IDs = intersect(f.IDs, ids)
+	msgs, _, err := a.st.ListFilteredMessages(ctx, f, serverHitLimit, 0)
+	if err != nil {
+		return nil, err
+	}
+	items, err := a.summaries(ctx, msgs)
+	if err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+// serverHitLimit is the most hits of the mail servers the quick search shows.
+const serverHitLimit = 50
+
+// SearchServerHits is the Wails binding.
+func (x *Api) SearchServerHits(text string, scope MessageScope) ([]MessageSummary, error) {
+	return r1(x.app.SearchServerHits(x.ctx, text, scope))
 }

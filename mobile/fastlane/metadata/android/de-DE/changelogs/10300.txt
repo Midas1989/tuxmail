@@ -1,1 +1,1 @@
-Update-Hinweis mit Download, schnelleres Öffnen von Mails, Sicherheits- und Stabilitätsverbesserungen.
+Suche im Mailserver ohne Download, Update-Hinweis mit Download, schnelleres Öffnen von Mails, Sicherheitsverbesserungen.

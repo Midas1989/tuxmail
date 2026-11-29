@@ -162,6 +162,12 @@ export interface Api {
   // Folders & classic list
   listFolders(accountId: number): Promise<Folder[]>;
   listMessages(query: MessageQuery): Promise<Page<MessageSummary>>;
+  /**
+   * Mails kept with header only that the mail servers (IMAP SEARCH, Exchange Search) find by their
+   * content: second step of the quick search, asked after the local result. Best effort, at most
+   * about 50 hits, 4 s on the server; an empty list when nothing is found or the server cannot search.
+   */
+  searchServerHits(search: string, scope: MessageScope): Promise<MessageSummary[]>;
   getMessage(id: number): Promise<MessageDetail>;
 
   // Conversations (KONZEPT 6)

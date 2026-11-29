@@ -10,7 +10,7 @@
 // "tuxmail:event". Server-relative URLs (/api/messages/{id}/attachments/…)
 // are served by the desktop asset handler.
 
-import type { Api, ConversationQuery, ConversationRef, ItemsQuery, MessageQuery, TransportKind, Unsubscribe } from './api';
+import type { Api, ConversationQuery, ConversationRef, ItemsQuery, MessageQuery, MessageScope, TransportKind, Unsubscribe } from './api';
 import { ApiError, EventHub } from './api';
 import type { AuthConfigInfo, AuthMe, AuthProfileUpdate, AuthSession, AuthUser, PasswordChange, Reauth, TotpEnrollment } from './security';
 import type * as pim from '../types';
@@ -175,6 +175,9 @@ export class WailsTransport implements Api {
   }
   listMessages(query: MessageQuery): Promise<Page<MessageSummary>> {
     return this.call('ListMessages', query);
+  }
+  searchServerHits(search: string, scope: MessageScope): Promise<MessageSummary[]> {
+    return this.call('SearchServerHits', search, scope);
   }
   getMessage(id: number): Promise<MessageDetail> {
     return this.call('GetMessage', id);
