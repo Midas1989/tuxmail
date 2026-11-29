@@ -23,21 +23,14 @@
   import EventDialog, { type EventDraft } from '../components/calendar/EventDialog.svelte';
   import ScopeDialog from '../components/calendar/ScopeDialog.svelte';
   import TasksView from '../components/calendar/TasksView.svelte';
+  import { CALENDAR_MODES, CALENDAR_VIEW_STORE, calendarView, eventsKey, initialCalendarMode, isNarrow, type CalendarMode } from '../calendar/initial';
+  import { warmFetch, warmValue } from '../state/warm';
 
-  type Mode = CalendarView | 'tasks';
-  const MODES: Mode[] = ['day', 'workweek', 'week', 'month', 'agenda', 'tasks'];
-  const STORE = 'tuxmail.calendar.view';
-  const narrow = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 639px), (pointer: coarse) and (max-height: 500px)').matches;
-
-  function initialMode(): Mode {
-    try {
-      const v = localStorage.getItem(STORE) as Mode | null;
-      if (v && MODES.includes(v)) return v;
-    } catch {
-      /* private mode */
-    }
-    return narrow ? 'agenda' : 'week';
-  }
+  type Mode = CalendarMode;
+  const MODES = CALENDAR_MODES;
+  const STORE = CALENDAR_VIEW_STORE;
+  const narrow = isNarrow();
+  const initialMode = () => initialCalendarMode(narrow);
 
   const tz = $derived(fmt().tz);
   const weekStart = $derived(fmt().weekStart());
@@ -45,8 +38,9 @@
   let mode = $state<Mode>(initialMode());
   let today = $state(dayKeyIn(new Date(), fmt().tz));
   let anchor = $state<DayKey>(dayKeyIn(new Date(), fmt().tz));
-  let calendars = $state<PimCalendar[]>([]);
-  let events = $state<CalendarEvent[]>([]);
+  let calendars = $state<PimCalendar[]>(warmValue<PimCalendar[]>('calendars') ?? []);
+  // Prefetched in the background after the start (App): shown at once, then refreshed.
+  let events = $state<CalendarEvent[]>(warmValue<CalendarEvent[]>(eventsKey(viewDays(calendarView(initialMode(), phone.current), dayKeyIn(new Date(), fmt().tz), fmt().weekStart()), fmt().tz)) ?? []);
   let loading = $state(false);
   let sidebarOpen = $state(!narrow);
   let quick = $state('');
@@ -62,8 +56,7 @@
     }
   });
 
-  // Phones show three days instead of seven narrow columns; the stored choice stays "week".
-  const view = $derived<CalendarView>(mode === 'tasks' ? 'week' : phone.current && (mode === 'week' || mode === 'workweek') ? 'threeday' : mode);
+  const view = $derived<CalendarView>(calendarView(mode, phone.current));
   const days = $derived(viewDays(view, anchor, weekStart));
   const colors = $derived(Object.fromEntries(calendars.map((c) => [c.id, c.color])));
   const marked = $derived(new Set(events.map((e) => (e.allDay ? e.start : dayKeyIn(new Date(e.start), tz)))));
@@ -80,7 +73,7 @@
   });
 
   async function loadCalendars() {
-    calendars = await app.api.listCalendars();
+    calendars = await warmFetch('calendars', () => app.api.listCalendars());
   }
 
   let seq = 0;
@@ -90,7 +83,7 @@
     loading = true;
     try {
       const r = rangeOf(days, tz);
-      const list = await app.api.listEvents({ from: r.from.toISOString(), to: r.to.toISOString() });
+      const list = await warmFetch(eventsKey(days, tz), () => app.api.listEvents({ from: r.from.toISOString(), to: r.to.toISOString() }));
       if (my === seq) events = list;
     } finally {
       if (my === seq) loading = false;

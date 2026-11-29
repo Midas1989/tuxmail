@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { app, connection, prefs, security, team } from './lib/state';
+  import { app, cloud, connection, prefs, security, team } from './lib/state';
   import { startRouter } from './lib/router';
   import { parseSettingsHash } from './lib/settings/catalog';
   import { installShortcuts } from './lib/keyboard';
@@ -11,16 +11,14 @@
   import Composer from './lib/components/compose/Composer.svelte';
   import Toasts from './lib/components/common/Toasts.svelte';
   import MailScreen from './lib/screens/MailScreen.svelte';
-  // Screens other than mail load on first use: the start (mail) does not wait for
-  // settings, calendar, contacts, files, projects and search code.
-  const loadScreen = {
-    search: () => import('./lib/screens/SearchScreen.svelte'),
-    projects: () => import('./lib/screens/ProjectsScreen.svelte'),
-    calendar: () => import('./lib/screens/CalendarScreen.svelte'),
-    contacts: () => import('./lib/screens/ContactsScreen.svelte'),
-    files: () => import('./lib/screens/FilesScreen.svelte'),
-    settings: () => import('./lib/screens/SettingsScreen.svelte'),
-  } as const;
+  // Screens other than mail load on first use or, once the mail list is up, in the
+  // background (prefetchMenus): a loaded screen is then shown without waiting.
+  import { SCREEN_LOADERS as loadScreen, prefetchMenus, whenIdle, type LazyRoute } from './lib/state/prefetch';
+  import type { Component } from 'svelte';
+  const screens = $state<Partial<Record<LazyRoute, Component>>>({});
+  const keepScreen = (r: LazyRoute, mod: { default: unknown }) => {
+    screens[r] ??= mod.default as Component;
+  };
   import OrganizeDialogs from './lib/components/organize/OrganizeDialogs.svelte';
   import IosInstallHint from './lib/components/IosInstallHint.svelte';
   import Reminders from './lib/components/calendar/Reminders.svelte';
@@ -52,6 +50,7 @@
   });
 
   onMount(() => {
+    let stopPrefetch = () => {};
     const stopRouter = startRouter((r, hash) => {
       app.route = r;
       if (r === 'settings') app.settingsLoc = parseSettingsHash(hash);
@@ -75,6 +74,7 @@
       if (v === 'chat' || v === 'hybrid') void app.setViewMode(v);
       if (q.get('compose')) app.openCompose();
       void team.init(); // team mailboxes (server mode)
+      stopPrefetch = whenIdle(() => void prefetchMenus({ api: app.api, onScreen: keepScreen, more: () => cloud.ensureLoaded() }));
     });
     // Browser/PWA only (never inside Wails); notification clicks navigate here.
     void registerServiceWorker((url) => {
@@ -83,6 +83,7 @@
     });
     return () => {
       stopRouter();
+      stopPrefetch();
       stopKeys();
       stopSecurity();
       stopUpdates();
@@ -111,8 +112,11 @@
       </div>
     {:else if app.route === 'mail'}
       <MailScreen />
+    {:else if screens[app.route as LazyRoute]}
+      {@const Screen = screens[app.route as LazyRoute]!}
+      <Screen />
     {:else if app.route in loadScreen}
-      {#await loadScreen[app.route as keyof typeof loadScreen]() then screen}
+      {#await loadScreen[app.route as LazyRoute]().then((m) => (keepScreen(app.route as LazyRoute, m), m)) then screen}
         <screen.default />
       {:catch}
         <div class="fatal" role="alert">

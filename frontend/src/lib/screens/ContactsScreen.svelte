@@ -28,10 +28,14 @@
   import ContactForm, { blankContact, cleanContact } from '../components/contacts/ContactForm.svelte';
   import MergeDialog from '../components/contacts/MergeDialog.svelte';
   import { safeHref } from '../safeurl';
+  import { CONTACTS_ALL, CONTACTS_META } from '../state/prefetch';
+  import { warmFetch, warmValue } from '../state/warm';
 
-  let books = $state<PimAddressBook[]>([]);
-  let groups = $state<ContactGroup[]>([]);
-  let contacts = $state<PimContact[]>([]);
+  // Prefetched in the background after the start (App): shown at once, then refreshed.
+  const warmMeta = warmValue<[PimAddressBook[], ContactGroup[]]>(CONTACTS_META);
+  let books = $state<PimAddressBook[]>(warmMeta?.[0] ?? []);
+  let groups = $state<ContactGroup[]>(warmMeta?.[1] ?? []);
+  let contacts = $state<PimContact[]>(warmValue<PimContact[]>(CONTACTS_ALL) ?? []);
   let filter = $state('');
   let bookId = $state(0);
   let group = $state('');
@@ -55,10 +59,13 @@
   });
 
   async function loadMeta() {
-    [books, groups] = await Promise.all([app.api.listAddressBooks(), app.api.listContactGroups()]);
+    [books, groups] = await warmFetch(CONTACTS_META, () => Promise.all([app.api.listAddressBooks(), app.api.listContactGroups()]));
   }
   async function loadContacts() {
-    contacts = await app.api.listContacts({ addressBookId: bookId || undefined, search: filter || undefined, group: group || undefined });
+    const [b, f, g] = [bookId, filter, group];
+    const load = () => app.api.listContacts({ addressBookId: b || undefined, search: f || undefined, group: g || undefined });
+    // Only the unfiltered list is kept; a search always asks the server.
+    contacts = await (!b && !f && !g ? warmFetch(CONTACTS_ALL, load) : load());
   }
 
   $effect(() => {
