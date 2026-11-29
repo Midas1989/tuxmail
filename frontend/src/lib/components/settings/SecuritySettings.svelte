@@ -10,7 +10,7 @@
   import Smartphone from '@lucide/svelte/icons/smartphone';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import LogOut from '@lucide/svelte/icons/log-out';
-  import { app, security } from '../../state';
+  import { app, prefs, security } from '../../state';
   import { isNativeShell } from '../../platform';
   import BrowserOnlyHint from '../common/BrowserOnlyHint.svelte';
   import { signOut } from '../../accountActions';
@@ -60,6 +60,18 @@
 {:else if part === 'privacy'}
   <section class="card" id="set-privacy" aria-labelledby="set-privacy-h">
     <h2 id="set-privacy-h">{t('settings.pages.security.sections.privacy')}</h2>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={prefs.linksNeedModifier}
+        onchange={(e) => {
+          prefs.linksNeedModifier = (e.currentTarget as HTMLInputElement).checked;
+          prefs.save(false);
+        }}
+        data-testid="links-modifier"
+      />
+      <span>{t('settings.pages.privacy.linksModifier')}<small>{t('settings.pages.privacy.linksModifierHint')}</small></span>
+    </label>
     <p class="intro">{t('settings.pages.privacy.intro')}</p>
     <ul class="links">
       {#each links as l (l.label)}
@@ -91,6 +103,25 @@
 {/if}
 
 <style>
+  .check {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 13.5px;
+    margin-bottom: 12px;
+  }
+  .check input {
+    margin-top: 3px;
+    accent-color: var(--tm-accent);
+  }
+  .check span {
+    display: flex;
+    flex-direction: column;
+  }
+  .check small {
+    color: var(--tm-muted);
+    font-size: 12px;
+  }
   .state {
     display: inline-flex;
     align-items: center;

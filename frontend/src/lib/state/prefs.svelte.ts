@@ -28,6 +28,7 @@ interface Stored {
   hybridOnlyFolder?: boolean;
   chatEnterSends: boolean;
   chatSignatures: 'collapsed' | 'shown';
+  linksNeedModifier?: boolean;
 }
 
 const KEY = 'tuxmail.prefs.v2';
@@ -57,6 +58,8 @@ class Prefs {
   chatEnterSends = $state(true);
   /** Signatures in the chat view: collapsed (default, chevron per bubble) or shown. */
   chatSignatures = $state<'collapsed' | 'shown'>('collapsed');
+  /** Links in a mail open only with Ctrl/Cmd+click (security option, off by default). */
+  linksNeedModifier = $state(false);
   systemDark = $state(false);
   private api: Api | null = null;
   private syncTimer: ReturnType<typeof setTimeout> | null = null;
@@ -73,6 +76,7 @@ class Prefs {
     this.hybridOnlyFolder = s.hybridOnlyFolder ?? false;
     this.chatEnterSends = s.chatEnterSends ?? true;
     this.chatSignatures = s.chatSignatures ?? 'collapsed';
+    this.linksNeedModifier = s.linksNeedModifier ?? false;
     this.applyI18n();
     if (typeof matchMedia !== 'undefined') {
       const mq = matchMedia('(prefers-color-scheme: dark)');
@@ -155,6 +159,7 @@ class Prefs {
         hybridOnlyFolder: this.hybridOnlyFolder,
         chatEnterSends: this.chatEnterSends,
         chatSignatures: this.chatSignatures,
+        linksNeedModifier: this.linksNeedModifier,
       };
       localStorage.setItem(KEY, JSON.stringify(s));
     } catch {

@@ -158,6 +158,7 @@
       "loadRemoteDomain": "Always for {domain}",
       "contentOnlyOnline": "Content only online: only the header lines of this mail are on this device. The app loads its content and attachments as soon as there is a connection again.",
       "contentLoading": "Loading the content …",
+      "linkModifierHint": "Links in mails open with Ctrl+click (Settings › Security & privacy).",
       "contentOffline": "Content only available online",
       "contentOfflineHint": "This mail is stored on this device with header and preview only. With a network, TuxMail loads the content when you open it.",
       "retry": "Load again",
@@ -1812,6 +1813,8 @@
         "open": "Configure app lock"
       },
       "privacy": {
+        "linksModifier": "Open links only with Ctrl+click",
+        "linksModifierHint": "A plain click on a link in a mail then does not open it, only Ctrl+click (⌘+click on a Mac). Protects against accidental clicks on fraudulent links.",
         "intro": "Defaults that decide what leaves your device.",
         "remote": "Remote images and the senders allowed to load them",
         "notifications": "Content shown in notifications",

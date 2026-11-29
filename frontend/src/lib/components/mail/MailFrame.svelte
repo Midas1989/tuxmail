@@ -1,6 +1,52 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts" module>
   import { withStyleNonce } from '../../stylenonce';
+  import { openExternal } from '../../platform';
+  import { app, prefs } from '../../state';
+  import { t } from '../../i18n/index.svelte';
+
+  export interface LinkClickDeps {
+    needModifier: boolean;
+    open: (url: string) => void;
+    compose: (to: string, subject: string) => void;
+    hint: () => void;
+  }
+
+  /**
+   * A click on a link inside the mail. The frame may not open windows itself
+   * (sandbox without popups), so the app opens http(s) links in the default
+   * browser and mailto: links in a new mail. With the security option
+   * "Links nur mit Strg-Klick" a plain click only shows a hint. Returns
+   * whether the click was handled (default prevented).
+   */
+  export function handleMailLinkClick(e: MouseEvent, deps: LinkClickDeps): boolean {
+    if (e.type === 'auxclick' && e.button !== 1) return false;
+    const el = e.target as Element | null;
+    const a = el && typeof el.closest === 'function' ? (el.closest('a[href]') as HTMLAnchorElement | null) : null;
+    if (!a) return false;
+    const href = (a.getAttribute('href') ?? '').trim();
+    if (href.startsWith('#')) return false; // jump inside the mail
+    e.preventDefault();
+    if (deps.needModifier && e.type === 'click' && !(e.ctrlKey || e.metaKey)) {
+      deps.hint();
+      return true;
+    }
+    if (/^https?:\/\//i.test(href)) {
+      deps.open(href);
+    } else if (/^mailto:/i.test(href)) {
+      const [addr, query = ''] = href.slice(7).split('?');
+      const subject = new URLSearchParams(query).get('subject') ?? '';
+      deps.compose(decodeURIComponent(addr ?? ''), subject);
+    }
+    return true;
+  }
+
+  const linkDeps = (): LinkClickDeps => ({
+    needModifier: prefs.linksNeedModifier,
+    open: openExternal,
+    compose: (to, subject) => app.openCompose({ mode: 'new', to: to ? to.split(',').map((email) => ({ email: email.trim() })) : [], subject }),
+    hint: () => app.toast(t('mail.reader.linkModifierHint')),
+  });
 
   export function escapeHtml(s: string): string {
     return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -93,7 +139,20 @@
       /* not measurable */
     }
   }
+  /** Links: the app opens them (the sandboxed frame cannot), see handleMailLinkClick. */
+  function wireLinks() {
+    try {
+      const d = frame?.contentDocument;
+      if (!d) return;
+      const on = (e: MouseEvent) => void handleMailLinkClick(e, linkDeps());
+      d.addEventListener('click', on);
+      d.addEventListener('auxclick', on);
+    } catch {
+      /* not reachable */
+    }
+  }
   function onload() {
+    wireLinks();
     if (!autoHeight) return;
     measure();
     try {
@@ -114,8 +173,9 @@
 {#if autoHeight}
   <iframe class="frame auto" bind:this={frame} sandbox="allow-same-origin" {srcdoc} {title} referrerpolicy="no-referrer" {onload} style:height="{height}px"></iframe>
 {:else}
-  <!-- sandbox="" = maximum restrictions; the mail can neither run scripts nor reach the app. -->
-  <iframe class="frame" sandbox="" {srcdoc} {title} referrerpolicy="no-referrer"></iframe>
+  <!-- No allow-scripts: the mail cannot run code. allow-same-origin only lets the app
+       attach its click handler to open links (the frame itself may not open windows). -->
+  <iframe class="frame" bind:this={frame} sandbox="allow-same-origin" {srcdoc} {title} referrerpolicy="no-referrer" {onload}></iframe>
 {/if}
 
 <style>

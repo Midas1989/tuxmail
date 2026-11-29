@@ -157,6 +157,7 @@
       "loadRemoteDomain": "Immer für {domain}",
       "contentOnlyOnline": "Inhalt nur online: Diese Mail liegt nur mit ihren Kopfzeilen auf dem Gerät. Den Inhalt und die Anhänge lädt die App, sobald wieder eine Verbindung besteht.",
       "contentLoading": "Inhalt wird geladen …",
+      "linkModifierHint": "Links in Mails öffnen sich mit Strg+Klick (Einstellungen › Sicherheit & Datenschutz).",
       "contentOffline": "Inhalt nur online verfügbar",
       "contentOfflineHint": "Diese Mail ist auf diesem Gerät nur mit Kopf und Vorschau gespeichert. Mit Netz lädt TuxMail den Inhalt beim Öffnen.",
       "retry": "Erneut laden",
@@ -1811,6 +1812,8 @@
         "open": "App-Sperre einrichten"
       },
       "privacy": {
+        "linksModifier": "Links nur mit Strg-Klick öffnen",
+        "linksModifierHint": "Ein normaler Klick auf einen Link in einer Mail öffnet ihn dann nicht, sondern nur Strg+Klick (am Mac ⌘+Klick). Schützt vor versehentlichen Klicks auf betrügerische Links.",
         "intro": "Vorgaben, die bestimmen, was Ihr Gerät verlässt.",
         "remote": "Externe Bilder und die Absender, die sie laden dürfen",
         "notifications": "Inhalte in Benachrichtigungen",
