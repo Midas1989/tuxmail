@@ -414,13 +414,13 @@ func (s *Service) eachSecretValue(ctx context.Context, fn func(v []byte)) error 
 		for rows.Next() {
 			var v []byte
 			if err := rows.Scan(&v); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return err
 			}
 			fn(v)
 		}
 		err = rows.Err()
-		rows.Close()
+		_ = rows.Close()
 		if err != nil {
 			return err
 		}
@@ -516,7 +516,7 @@ func (s *Service) RotateKey(ctx context.Context) (string, error) {
 		return ring.Save(s.ringPath())
 	})
 	if err != nil {
-		s.Audit(ctx, "keys.rotate", "", false, "")
+		_ = s.Audit(ctx, "keys.rotate", "", false, "")
 		return "", err
 	}
 	if _, err := s.currentRing(true); err != nil {
@@ -592,7 +592,7 @@ func (s *Service) RewrapSecrets(ctx context.Context) (*RewrapReport, error) {
 	}
 	rep := &RewrapReport{}
 	audit := func(err error) {
-		s.Audit(context.WithoutCancel(ctx), "keys.rewrap", ring.Primary(), err == nil && rep.Failed == 0,
+		_ = s.Audit(context.WithoutCancel(ctx), "keys.rewrap", ring.Primary(), err == nil && rep.Failed == 0,
 			fmt.Sprintf("converted=%d current=%d changed=%d failed=%d teams=%d", rep.Converted, rep.Current, rep.Changed, rep.Failed, rep.Teams))
 	}
 	for _, col := range secretColumns {
@@ -663,13 +663,13 @@ func (s *Service) RewrapSecrets(ctx context.Context) (*RewrapReport, error) {
 	for rows.Next() {
 		var r keyRow
 		if err := rows.Scan(&r.name, &r.enc); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			audit(err)
 			return rep, err
 		}
 		keysToDo = append(keysToDo, r)
 	}
-	rows.Close()
+	_ = rows.Close()
 	for _, r := range keysToDo {
 		err := s.rewrapValue(ctx, ring, "server_keys:"+r.name, r.enc, serverKeyContext(r.name), "",
 			func(c context.Context, next, old []byte) (int64, error) {
@@ -736,14 +736,14 @@ func (s *Service) RetireKey(ctx context.Context, kid string) error {
 		for rows.Next() {
 			var v []byte
 			if err := rows.Scan(&v); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return err
 			}
 			if k, ok := secretbox.KidOf(string(v)); ok && k == kid {
 				used++
 			}
 		}
-		rows.Close()
+		_ = rows.Close()
 		if err := rows.Err(); err != nil {
 			return err
 		}
@@ -755,7 +755,7 @@ func (s *Service) RetireKey(ctx context.Context, kid string) error {
 		}
 		return ring.Save(s.ringPath())
 	})
-	s.Audit(ctx, "keys.retire", kid, err == nil, "")
+	_ = s.Audit(ctx, "keys.retire", kid, err == nil, "")
 	if err != nil {
 		return err
 	}
@@ -779,7 +779,7 @@ func (s *Service) RetireLegacyKey(ctx context.Context) (string, error) {
 	}
 	dst := s.masterPath() + ".retired-" + s.now().Format("20060102-150405")
 	if err := os.Rename(s.masterPath(), dst); err != nil {
-		s.Audit(ctx, "keys.retire_legacy", "", false, "")
+		_ = s.Audit(ctx, "keys.retire_legacy", "", false, "")
 		return "", err
 	}
 	s.keys.mu.Lock()

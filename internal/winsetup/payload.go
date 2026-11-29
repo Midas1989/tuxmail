@@ -162,13 +162,13 @@ func writeEntry(ctx context.Context, f *zip.File, dst string, buf []byte, progre
 	}
 	for {
 		if err := ctx.Err(); err != nil {
-			out.Close()
+			_ = out.Close()
 			return err
 		}
 		n, rerr := rc.Read(buf)
 		if n > 0 {
 			if _, err := out.Write(buf[:n]); err != nil {
-				out.Close()
+				_ = out.Close()
 				return err
 			}
 			progress(int64(n))
@@ -177,7 +177,7 @@ func writeEntry(ctx context.Context, f *zip.File, dst string, buf []byte, progre
 			break
 		}
 		if rerr != nil {
-			out.Close()
+			_ = out.Close()
 			return rerr
 		}
 	}

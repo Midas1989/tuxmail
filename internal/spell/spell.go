@@ -114,15 +114,15 @@ func (r *Registry) load(code, lang string) (*Dictionary, error) {
 			dic, err2 := os.Open(filepath.Join(r.Dir, n+".dic"))
 			if err1 == nil && err2 == nil {
 				d, err := Load(code, aff, dic)
-				aff.Close()
-				dic.Close()
+				_ = aff.Close()
+				_ = dic.Close()
 				return d, err
 			}
 			if aff != nil {
-				aff.Close()
+				_ = aff.Close()
 			}
 			if dic != nil {
-				dic.Close()
+				_ = dic.Close()
 			}
 		}
 	}

@@ -310,12 +310,12 @@ func (s *Service) ListGrants(ctx context.Context, mailboxID int64) ([]Grant, err
 	for rows.Next() {
 		g := Grant{MailboxID: mailboxID}
 		if err := rows.Scan(&g.UserID, &g.GroupID, &g.Role); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		out = append(out, g)
 	}
-	rows.Close()
+	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -460,7 +460,7 @@ func (s *Service) memberIDs(ctx context.Context, mailboxID int64) ([]int64, erro
 	for rows.Next() {
 		var u, g int64
 		if err := rows.Scan(&u, &g); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		if u != 0 {
@@ -469,7 +469,7 @@ func (s *Service) memberIDs(ctx context.Context, mailboxID int64) ([]int64, erro
 			groups = append(groups, g)
 		}
 	}
-	rows.Close()
+	_ = rows.Close()
 	for _, g := range groups {
 		ids, err := s.dir.GroupMembers(ctx, g)
 		if err != nil {

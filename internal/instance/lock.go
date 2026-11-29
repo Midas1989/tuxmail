@@ -31,7 +31,7 @@ func Acquire(dir string) (*Lock, error) {
 		return nil, err
 	}
 	if err := lockFile(f); err != nil {
-		f.Close()
+		_ = f.Close()
 		return nil, err
 	}
 	return &Lock{f: f}, nil
@@ -56,6 +56,6 @@ func (l *Lock) Release() {
 		return
 	}
 	unlockFile(l.f)
-	l.f.Close()
+	_ = l.f.Close()
 	l.f = nil
 }

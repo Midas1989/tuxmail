@@ -201,7 +201,7 @@ func (c *Client) call(ctx context.Context, body string, out any) error {
 			return err
 		}
 		data, err := io.ReadAll(io.LimitReader(resp.Body, c.cfg.MaxResponse+1))
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if err != nil {
 			return err
 		}

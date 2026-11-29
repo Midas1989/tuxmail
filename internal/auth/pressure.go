@@ -151,7 +151,7 @@ func (s *Service) recordKnownNetwork(ctx context.Context, userID int64, ip strin
 		userID, netHash(key, userID, prefix), now, now); err != nil {
 		return
 	}
-	s.db.ExecContext(ctx, `DELETE FROM login_known_networks WHERE user_id = ? AND net_hash NOT IN
+	_, _ = s.db.ExecContext(ctx, `DELETE FROM login_known_networks WHERE user_id = ? AND net_hash NOT IN
 		(SELECT net_hash FROM login_known_networks WHERE user_id = ? ORDER BY last_seen DESC LIMIT ?)`,
 		userID, userID, maxKnownNetworks)
 }

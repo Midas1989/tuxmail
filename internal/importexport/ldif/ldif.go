@@ -194,7 +194,7 @@ func Write(w io.Writer, cards []vcard.Card) error {
 		for _, k := range keys {
 			writeAttr(bw, k, vals[k])
 		}
-		bw.WriteString("\n")
+		_, _ = bw.WriteString("\n")
 	}
 	return bw.Flush()
 }

@@ -303,7 +303,7 @@ func (w *Writer) Write(_ context.Context, m ie.Message) error {
 	}
 	dst := filepath.Join(dir, "cur", name+infoSep()+Info(m.Flags))
 	if err := os.Rename(tmp, dst); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return err
 	}
 	if !m.Received.IsZero() {

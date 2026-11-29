@@ -78,7 +78,7 @@ func (t LocalTarget) Put(ctx context.Context, name string, r io.Reader) error {
 		err = os.Rename(f.Name(), filepath.Join(t.Dir, name))
 	}
 	if err != nil {
-		os.Remove(f.Name())
+		_ = os.Remove(f.Name())
 	}
 	return err
 }
@@ -183,7 +183,7 @@ func (t WebDAVTarget) Put(ctx context.Context, name string, r io.Reader) error {
 		return err
 	}
 	if resp, err := t.do(ctx, "MKCOL", "", nil, nil); err == nil {
-		resp.Body.Close() // 201 created, 405 exists
+		_ = resp.Body.Close() // 201 created, 405 exists
 	}
 	resp, err := t.do(ctx, http.MethodPut, name, r, map[string]string{"Content-Type": "application/octet-stream"})
 	if err != nil {

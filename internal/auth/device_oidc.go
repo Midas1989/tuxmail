@@ -90,7 +90,7 @@ func (s *Service) finishOIDCDeviceApproval(ctx context.Context, issuer, bind str
 	}
 	ctx = WithActor(ctx, Actor{UserID: u.ID, Name: u.Username})
 	fail := func(reason string) error {
-		s.Audit(ctx, "device.oidc", u.Username, false, reason)
+		_ = s.Audit(ctx, "device.oidc", u.Username, false, reason)
 		s.stepUpFailed(ctx, userID, "identity provider: "+reason)
 		return ErrOIDCApproval
 	}
@@ -113,10 +113,10 @@ func (s *Service) finishOIDCDeviceApproval(ctx context.Context, issuer, bind str
 		return fail("disabled")
 	}
 	if err := s.ApproveDevice(ctx, userID, userCode, true); err != nil {
-		s.Audit(ctx, "device.oidc", u.Username, false, "request no longer pending")
+		_ = s.Audit(ctx, "device.oidc", u.Username, false, "request no longer pending")
 		return ErrOIDCApproval
 	}
 	s.ClearStepUp(ctx, userID)
-	s.Audit(ctx, "device.oidc", u.Username, true, "user_code="+userCode)
+	_ = s.Audit(ctx, "device.oidc", u.Username, true, "user_code="+userCode)
 	return nil
 }

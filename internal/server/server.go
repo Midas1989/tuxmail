@@ -193,7 +193,7 @@ func (s *Server) Listen() (net.Listener, error) {
 			return nil, err
 		}
 		if st, err := os.Lstat(sock); err == nil && st.Mode()&os.ModeSocket != 0 {
-			os.Remove(sock) // stale socket of a previous run
+			_ = os.Remove(sock) // stale socket of a previous run
 		}
 		l, err := net.Listen("unix", sock)
 		if err != nil {
@@ -201,7 +201,7 @@ func (s *Server) Listen() (net.Listener, error) {
 		}
 		// The reverse proxy (nginx group) needs access; others do not.
 		if err := os.Chmod(sock, 0o660); err != nil { // #nosec G302 -- the reverse proxy (nginx group) must be able to connect; others have no access
-			l.Close()
+			_ = l.Close()
 			return nil, err
 		}
 		return l, nil
@@ -252,7 +252,7 @@ func (s *Server) Serve(ctx context.Context, l net.Listener) error {
 	s.apps.closeAll()
 	s.stopTeam()
 	if sock, ok := s.cfg.UnixSocket(); ok {
-		os.Remove(sock)
+		_ = os.Remove(sock)
 	}
 	if e := <-errc; !errors.Is(e, http.ErrServerClosed) && err == nil {
 		err = e

@@ -118,7 +118,7 @@ func (p *appPool) openApp(ctx context.Context, userID int64) (*appEntry, error) 
 	}
 	secrets, err := p.s.auth.UserSecrets(ctx, userID)
 	if err != nil {
-		st.Close()
+		_ = st.Close()
 		return nil, err
 	}
 	opts := app.Options{Store: st, DataDir: dir, Mode: app.ModeServer, Version: p.s.version, Secrets: secrets,
@@ -133,7 +133,7 @@ func (p *appPool) openApp(ctx context.Context, userID int64) (*appEntry, error) 
 	}
 	a, err := app.New(ctx, opts)
 	if err != nil {
-		st.Close()
+		_ = st.Close()
 		return nil, err
 	}
 	a.Start()

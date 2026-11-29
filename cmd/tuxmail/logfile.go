@@ -47,7 +47,7 @@ func (r *rotatingFile) open() error {
 	}
 	st, err := f.Stat()
 	if err != nil {
-		f.Close()
+		_ = f.Close()
 		return err
 	}
 	r.f, r.size = f, st.Size()

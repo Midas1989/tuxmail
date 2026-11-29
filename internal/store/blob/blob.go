@@ -74,8 +74,8 @@ func (s *Store) Put(r io.Reader) (hash string, err error) {
 	}
 	defer func() {
 		if tmp != nil {
-			tmp.Close()
-			os.Remove(tmp.Name())
+			_ = tmp.Close()
+			_ = os.Remove(tmp.Name())
 		}
 	}()
 
@@ -85,7 +85,7 @@ func (s *Store) Put(r io.Reader) (hash string, err error) {
 	}
 	h := sha256.New()
 	if _, err := io.Copy(enc, io.TeeReader(r, h)); err != nil {
-		enc.Close()
+		_ = enc.Close()
 		return "", fmt.Errorf("blob: put: %w", err)
 	}
 	if err := enc.Close(); err != nil {
@@ -128,7 +128,7 @@ func (s *Store) Open(hash string) (io.ReadCloser, error) {
 	}
 	dec, err := zstd.NewReader(f, zstd.WithDecoderConcurrency(1))
 	if err != nil {
-		f.Close()
+		_ = f.Close()
 		return nil, fmt.Errorf("blob: open %s: %w", hash, err)
 	}
 	return &reader{dec: dec, f: f}, nil

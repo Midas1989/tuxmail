@@ -251,7 +251,7 @@ func openDesktopApp(ctx context.Context, loc dataLocation, log *slog.Logger, wit
 	}
 	a, err := app.New(ctx, opts)
 	if err != nil {
-		st.Close()
+		_ = st.Close()
 		return nil, nil, fmt.Errorf("open application: %w", err)
 	}
 	return a, st, nil

@@ -339,7 +339,7 @@ func (t *Tree) Walk(ctx context.Context, fn func(ie.Message) error) error {
 		rd := NewReader(f, t.variant, fe.Folder)
 		rd.name = filepath.Base(fe.Path)
 		err = rd.Walk(ctx, fn)
-		f.Close()
+		_ = f.Close()
 		t.Merge(rd.Problems())
 		if err != nil {
 			if isCorrupt(err) {
@@ -390,12 +390,12 @@ func (w *Writer) Write(_ context.Context, m ie.Message) error {
 			j++
 		}
 		if bytes.HasPrefix(line[j:], fromPrefix) {
-			w.w.WriteByte('>')
+			_ = w.w.WriteByte('>')
 		}
-		w.w.Write(line)
+		_, _ = w.w.Write(line)
 	}
 	if len(m.Raw) > 0 && m.Raw[len(m.Raw)-1] != '\n' {
-		w.w.WriteByte('\n')
+		_ = w.w.WriteByte('\n')
 	}
 	return w.w.WriteByte('\n')
 }

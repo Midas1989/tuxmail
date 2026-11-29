@@ -161,10 +161,10 @@ func (s *Service) PollDeviceToken(ctx context.Context, deviceCode string) (*Logi
 	}
 	if status == "pending" {
 		if lastPoll != 0 && now-lastPoll < interval {
-			s.db.ExecContext(ctx, `UPDATE device_authorizations SET interval_s = interval_s + 5, last_poll_at = ? WHERE id = ?`, now, id)
+			_, _ = s.db.ExecContext(ctx, `UPDATE device_authorizations SET interval_s = interval_s + 5, last_poll_at = ? WHERE id = ?`, now, id)
 			return nil, ErrSlowDown
 		}
-		s.db.ExecContext(ctx, `UPDATE device_authorizations SET last_poll_at = ? WHERE id = ?`, now, id)
+		_, _ = s.db.ExecContext(ctx, `UPDATE device_authorizations SET last_poll_at = ? WHERE id = ?`, now, id)
 		return nil, ErrAuthorizationPending
 	}
 	// approved: consume atomically

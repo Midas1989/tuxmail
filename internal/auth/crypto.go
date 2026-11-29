@@ -37,20 +37,20 @@ func LoadOrCreateMasterKey(path string) ([]byte, error) {
 			return nil, fmt.Errorf("auth: create master key: %w", err)
 		}
 		if _, err := f.WriteString(enc); err != nil {
-			f.Close()
-			os.Remove(path)
+			_ = f.Close()
+			_ = os.Remove(path)
 			return nil, err
 		}
 		if err := f.Sync(); err != nil {
-			f.Close()
+			_ = f.Close()
 			return nil, err
 		}
 		if err := f.Close(); err != nil {
 			return nil, err
 		}
 		if d, err := os.Open(filepath.Dir(path)); err == nil {
-			d.Sync()
-			d.Close()
+			_ = d.Sync()
+			_ = d.Close()
 		}
 		return key, nil
 	}

@@ -182,7 +182,7 @@ func (a *App) AutoArchiveSubscription(ctx context.Context, key string) (Workflow
 	st, _ := a.st.GetSubscription(ctx, key)
 	st.Key = key
 	var id int64
-	fmt.Sscan(wf.ID, &id)
+	_, _ = fmt.Sscan(wf.ID, &id)
 	st.WorkflowID = id
 	if st.WorkflowID == 0 {
 		st.WorkflowID = 1 // non-numeric workflow ids: remember that one exists

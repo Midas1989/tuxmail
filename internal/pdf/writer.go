@@ -154,8 +154,8 @@ func (d *document) addStream(dict string, data []byte, compress bool) int {
 	if compress {
 		var z bytes.Buffer
 		zw, _ := zlib.NewWriterLevel(&z, zlib.BestCompression)
-		zw.Write(data)
-		zw.Close()
+		_, _ = zw.Write(data)
+		_ = zw.Close()
 		data = z.Bytes()
 		dict += " /Filter /FlateDecode"
 	}

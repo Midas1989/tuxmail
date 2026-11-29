@@ -390,7 +390,7 @@ func (p *Plugin) stopCLI(s *session) {
 	s.cli, s.conn = nil, nil
 	p.mu.Unlock()
 	if conn != nil {
-		conn.Close()
+		_ = conn.Close()
 	}
 	if cli != nil {
 		_ = cli.Kill()
@@ -446,7 +446,7 @@ func (p *Plugin) Pair(ctx context.Context, req wire.PairRequest, pr *sdk.Pairing
 		return wire.Account{}, err
 	}
 	defer func() {
-		conn.Close()
+		_ = conn.Close()
 		_ = cli.Kill()
 	}()
 	var link struct {

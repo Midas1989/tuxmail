@@ -226,6 +226,6 @@ func sameDomain(a, b string) bool {
 // Hash maps a token to the 63-bit key stored in the token table.
 func Hash(token string) int64 {
 	h := fnv.New64a()
-	h.Write([]byte(token))
+	_, _ = h.Write([]byte(token))
 	return int64(h.Sum64() >> 1)
 }

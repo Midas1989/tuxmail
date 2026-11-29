@@ -356,7 +356,7 @@ func copySignatureImages(src, dst string, hashes []string) error {
 			return err
 		}
 		_, err = to.Put(r)
-		r.Close()
+		_ = r.Close()
 		if err != nil {
 			return err
 		}
@@ -407,12 +407,12 @@ func purgeTables(ctx context.Context, conn *sql.Conn, classes map[string]TableCl
 	for rows.Next() {
 		var name string
 		if err := rows.Scan(&name); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return err
 		}
 		tables = append(tables, name)
 	}
-	rows.Close()
+	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		return err
 	}
@@ -447,13 +447,13 @@ func purgeTables(ctx context.Context, conn *sql.Conn, classes map[string]TableCl
 		for rows.Next() {
 			var name, def string
 			if err := rows.Scan(&name, &def); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return err
 			}
 			names = append(names, name)
 			triggers = append(triggers, def)
 		}
-		rows.Close()
+		_ = rows.Close()
 		for _, name := range names {
 			if _, err := tx.ExecContext(ctx, `DROP TRIGGER `+quoteIdent(name)); err != nil {
 				return err
@@ -519,7 +519,7 @@ func copyPrivate(src, dst string) error {
 		return err
 	}
 	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
+		_ = out.Close()
 		return err
 	}
 	return out.Close()

@@ -316,8 +316,8 @@ func writeFileAtomic(path string, data []byte) error {
 	ok := false
 	defer func() {
 		if !ok {
-			f.Close()
-			os.Remove(tmp)
+			_ = f.Close()
+			_ = os.Remove(tmp)
 		}
 	}()
 	// os.CreateTemp creates the file with mode 0600.
@@ -336,8 +336,8 @@ func writeFileAtomic(path string, data []byte) error {
 	ok = true
 	// Persist the rename; not supported on every platform, hence best effort.
 	if d, err := os.Open(dir); err == nil {
-		d.Sync()
-		d.Close()
+		_ = d.Sync()
+		_ = d.Close()
 	}
 	return nil
 }

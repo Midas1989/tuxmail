@@ -78,7 +78,7 @@ func (s *Server) handleSecretCreate(w http.ResponseWriter, r *http.Request, a *a
 		return
 	}
 	// The id is not logged (logPath masks /api/secrets/ and /secret/): with the key it is the secret.
-	s.auth.Audit(r.Context(), "secretlink.create", a.User.Username, true, "")
+	_ = s.auth.Audit(r.Context(), "secretlink.create", a.User.Username, true, "")
 	// url is where the recipient opens it (public_url may carry a path prefix); the browser appends #<key>.
 	writeJSON(w, http.StatusCreated, struct {
 		secretlink.Link
@@ -104,7 +104,7 @@ func (s *Server) handleSecretDelete(w http.ResponseWriter, r *http.Request, a *a
 		s.log.Error("secret link delete", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal", "could not delete the link")
 	default:
-		s.auth.Audit(r.Context(), "secretlink.delete", a.User.Username, true, "")
+		_ = s.auth.Audit(r.Context(), "secretlink.delete", a.User.Username, true, "")
 		w.WriteHeader(http.StatusNoContent)
 	}
 }

@@ -575,7 +575,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	}
 	if raw != nil {
 		w.Header().Set("Content-Type", wbxml.ContentType)
-		w.Write(raw)
+		_, _ = w.Write(raw)
 		return
 	}
 	if resp == nil {
@@ -592,7 +592,7 @@ func writeWBXML(w http.ResponseWriter, n *wbxml.Node) {
 		return
 	}
 	w.Header().Set("Content-Type", wbxml.ContentType)
-	w.Write(data)
+	_, _ = w.Write(data)
 }
 
 func compareVersion(a, b string) int {

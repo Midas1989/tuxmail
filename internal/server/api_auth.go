@@ -102,7 +102,7 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request, a *authInf
 	}
 	s.streams.revokeSession(a.User.ID, a.Session.ID)
 	s.apps.lockPGP(a.User.ID)
-	s.auth.Audit(r.Context(), "logout", a.User.Username, true, "")
+	_ = s.auth.Audit(r.Context(), "logout", a.User.Username, true, "")
 	if !a.Bearer {
 		s.setCookie(w, sessionCookie, "", -1, true, http.SameSiteLaxMode)
 		s.setCookie(w, csrfCookie, randomToken(), 0, false, http.SameSiteStrictMode)
@@ -472,7 +472,7 @@ func (s *Server) handleGetSetting(w http.ResponseWriter, r *http.Request, a *aut
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Write(v)
+	_, _ = w.Write(v)
 }
 
 func (s *Server) handlePutSetting(w http.ResponseWriter, r *http.Request, a *authInfo) {

@@ -320,7 +320,7 @@ func (a *App) SaveIOUpload(ctx context.Context, name string, r io.Reader) (IOUpl
 		err = Errorf(http.StatusRequestEntityTooLarge, "too_large", "file is larger than %d GB", MaxIOUpload>>30)
 	}
 	if err != nil {
-		os.RemoveAll(d)
+		_ = os.RemoveAll(d)
 		return IOUpload{}, err
 	}
 	return IOUpload{Token: tok, Name: name, Size: n}, nil
@@ -435,7 +435,7 @@ func (a *App) resolveSource(src IOSource) (path string, cleanup func(), err erro
 			if err != nil {
 				return "", cleanup, err
 			}
-			cleanup = func() { os.RemoveAll(dir) }
+			cleanup = func() { _ = os.RemoveAll(dir) }
 			if err := unzip(path, dir); err != nil {
 				cleanup()
 				return "", func() {}, err
@@ -506,13 +506,15 @@ func unzip(src, dst string) error {
 		}
 		out, err := os.OpenFile(p, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 		if err != nil {
-			rc.Close()
+			_ = rc.Close()
 			return err
 		}
 		// #nosec G110 -- archive/zip fails reads beyond UncompressedSize64; the total is checked against MaxIOUpload
 		_, err = io.Copy(out, rc)
-		rc.Close()
-		out.Close()
+		_ = rc.Close()
+		if cerr := out.Close(); err == nil {
+			err = cerr // a failed close can mean a truncated import file
+		}
 		if err != nil {
 			return ie.Corrupt("zip: %v", err)
 		}

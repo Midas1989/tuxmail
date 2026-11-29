@@ -202,12 +202,12 @@ func (in *Installer) download(ctx context.Context, d Download, out string, step,
 		if k > 0 {
 			n += int64(k)
 			if n > maxDownload {
-				f.Close()
+				_ = f.Close()
 				return fmt.Errorf("signal-cli: download %s too large", d.Name)
 			}
 			h.Write(buf[:k])
 			if _, err := f.Write(buf[:k]); err != nil {
-				f.Close()
+				_ = f.Close()
 				return err
 			}
 			if time.Since(last) > 250*time.Millisecond {
@@ -219,7 +219,7 @@ func (in *Installer) download(ctx context.Context, d Download, out string, step,
 			break
 		}
 		if rerr != nil {
-			f.Close()
+			_ = f.Close()
 			return fmt.Errorf("signal-cli: download %s: %w", d.Name, rerr)
 		}
 	}
@@ -259,12 +259,12 @@ func copyFile(src, dst string) error {
 		return err
 	}
 	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
-		os.Remove(tmp)
+		_ = out.Close()
+		_ = os.Remove(tmp)
 		return err
 	}
 	if err := out.Close(); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return err
 	}
 	return os.Rename(tmp, dst)
@@ -492,7 +492,7 @@ func unzip(file, target string, strip int) error {
 			return err
 		}
 		err = writeFile(dst, rc, mode, int64(zf.UncompressedSize64))
-		rc.Close()
+		_ = rc.Close()
 		if err != nil {
 			return err
 		}

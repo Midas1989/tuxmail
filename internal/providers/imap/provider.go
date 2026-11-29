@@ -244,7 +244,7 @@ func (p *Provider) dialRawActivity(ctx context.Context) (net.Conn, *activityConn
 	if p.cfg.Server.TLS == domain.TLSImplicit {
 		tc := tls.Client(ac, p.tlsConfig())
 		if err := tc.HandshakeContext(ctx); err != nil {
-			ac.Close()
+			_ = ac.Close()
 			return nil, nil, fmt.Errorf("imap: TLS handshake: %w", err)
 		}
 		return tc, ac, nil
@@ -258,7 +258,7 @@ func (p *Provider) dial(ctx context.Context, handler *imapclient.UnilateralDataH
 	if err != nil {
 		return nil, nil, err
 	}
-	stop := context.AfterFunc(ctx, func() { conn.Close() })
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
 	// Greeting, STARTTLS and login: a server that accepts the connection and
 	// then stays silent must not block the caller.
@@ -284,21 +284,21 @@ func (p *Provider) dial(ctx context.Context, handler *imapclient.UnilateralDataH
 	case domain.TLSImplicit, domain.TLSNone:
 		c = imapclient.New(conn, opts)
 	default:
-		conn.Close()
+		_ = conn.Close()
 		return nil, nil, fmt.Errorf("imap: unknown TLS mode %q", p.cfg.Server.TLS)
 	}
 	if err := c.WaitGreeting(); err != nil {
-		c.Close()
+		_ = c.Close()
 		return nil, nil, fmt.Errorf("imap: greeting: %w", ctxErr(ctx, err))
 	}
 	if c.State() == imap.ConnStateNotAuthenticated {
 		if err := p.authenticate(ctx, c); err != nil {
-			c.Close()
+			_ = c.Close()
 			return nil, nil, ctxErr(ctx, err)
 		}
 	}
 	if ctx.Err() != nil {
-		c.Close()
+		_ = c.Close()
 		return nil, nil, ctx.Err()
 	}
 	return c, ac, nil
@@ -336,7 +336,7 @@ func (p *Provider) do(ctx context.Context, fn func(c *imapclient.Client) error) 
 		// Verify long-idle connections before running possibly
 		// non-idempotent commands on them.
 		c := p.c
-		stop := context.AfterFunc(ctx, func() { c.Close() })
+		stop := context.AfterFunc(ctx, func() { _ = c.Close() })
 		unguard := guardStall(p.conn, p.cfg.CommandTimeout)
 		if isClosed(c) || c.Noop().Wait() != nil {
 			p.dropLocked()
@@ -356,7 +356,7 @@ func (p *Provider) do(ctx context.Context, fn func(c *imapclient.Client) error) 
 		p.lastUsed = time.Now()
 	}
 	c := p.c
-	stop := context.AfterFunc(ctx, func() { c.Close() })
+	stop := context.AfterFunc(ctx, func() { _ = c.Close() })
 	unguard := guardStall(p.conn, p.cfg.CommandTimeout)
 	err := fn(c)
 	stalled := unguard()
@@ -381,7 +381,7 @@ func (p *Provider) do(ctx context.Context, fn func(c *imapclient.Client) error) 
 
 func (p *Provider) dropLocked() {
 	if p.c != nil {
-		p.c.Close()
+		_ = p.c.Close()
 		p.c, p.conn = nil, nil
 	}
 }

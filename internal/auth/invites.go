@@ -53,7 +53,7 @@ func (s *Service) CreateInvite(ctx context.Context, email string, role Role, lif
 		return nil, "", err
 	}
 	id, _ := res.LastInsertId()
-	s.Audit(ctx, "invite.create", email, true, "role="+string(role))
+	_ = s.Audit(ctx, "invite.create", email, true, "role="+string(role))
 	inv, err := s.getInvite(ctx, `id = ?`, id)
 	return inv, tok, err
 }
@@ -85,12 +85,12 @@ func (s *Service) ListInvites(ctx context.Context) ([]*Invite, error) {
 	for rows.Next() {
 		var id int64
 		if err := rows.Scan(&id); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		ids = append(ids, id)
 	}
-	rows.Close()
+	_ = rows.Close()
 	out := []*Invite{}
 	for _, id := range ids {
 		inv, err := s.getInvite(ctx, `id = ?`, id)
@@ -111,7 +111,7 @@ func (s *Service) DeleteInvite(ctx context.Context, id int64) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
-	s.Audit(ctx, "invite.delete", fmt.Sprint(id), true, "")
+	_ = s.Audit(ctx, "invite.delete", fmt.Sprint(id), true, "")
 	return nil
 }
 
@@ -156,10 +156,10 @@ func (s *Service) Register(ctx context.Context, token string, nu NewUser) (*User
 	nu.emailUnverified = inv.Email == ""
 	u, err := s.CreateUser(ctx, nu)
 	if err != nil {
-		s.db.ExecContext(context.WithoutCancel(ctx), `UPDATE invites SET used_at = NULL WHERE id = ?`, inv.ID)
+		_, _ = s.db.ExecContext(context.WithoutCancel(ctx), `UPDATE invites SET used_at = NULL WHERE id = ?`, inv.ID)
 		return nil, err
 	}
-	s.db.ExecContext(ctx, `UPDATE invites SET used_by = ? WHERE id = ?`, u.ID, inv.ID)
-	s.Audit(ctx, "invite.use", u.Username, true, fmt.Sprintf("invite=%d", inv.ID))
+	_, _ = s.db.ExecContext(ctx, `UPDATE invites SET used_by = ? WHERE id = ?`, u.ID, inv.ID)
+	_ = s.Audit(ctx, "invite.use", u.Username, true, fmt.Sprintf("invite=%d", inv.ID))
 	return u, nil
 }

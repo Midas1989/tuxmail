@@ -76,8 +76,8 @@ func fingerprint(flags []imap.Flag) flagPrint {
 		sort.Strings(kws)
 		h := fnv.New32a()
 		for _, k := range kws {
-			h.Write([]byte(k))
-			h.Write([]byte{0})
+			_, _ = h.Write([]byte(k))
+			_, _ = h.Write([]byte{0})
 		}
 		fp.Mask |= maskKeywords
 		fp.KwsHash = h.Sum32()
@@ -116,8 +116,8 @@ func (s *folderState) encode() domain.SyncState {
 	}
 	var out bytes.Buffer
 	zw, _ := flate.NewWriter(&out, flate.BestCompression)
-	zw.Write(raw.Bytes())
-	zw.Close()
+	_, _ = zw.Write(raw.Bytes())
+	_ = zw.Close()
 	return domain.SyncState(statePrefix + base64.RawURLEncoding.EncodeToString(out.Bytes()))
 }
 

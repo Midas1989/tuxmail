@@ -353,7 +353,7 @@ func Read(ctx context.Context, dir string, opts Options) (*Profile, error) {
 		return nil, err
 	}
 	prefs, err := ParsePrefs(f)
-	f.Close()
+	_ = f.Close()
 	if err != nil {
 		return nil, err
 	}
@@ -519,12 +519,14 @@ func ReadAddressBook(ctx context.Context, path string) (AddressBook, error) {
 	defer os.Remove(tmp.Name())
 	src, err := os.Open(path)
 	if err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return AddressBook{}, err
 	}
 	_, err = io.Copy(tmp, src)
-	src.Close()
-	tmp.Close()
+	_ = src.Close()
+	if cerr := tmp.Close(); err == nil {
+		err = cerr // an incomplete copy would be read as a corrupt database
+	}
 	if err != nil {
 		return AddressBook{}, err
 	}
@@ -553,13 +555,13 @@ func ReadAddressBook(ctx context.Context, path string) (AddressBook, error) {
 	n := 0
 	for rows.Next() {
 		if n++; n > abookMaxRows {
-			rows.Close()
+			_ = rows.Close()
 			return AddressBook{}, ie.Corrupt("%s: more than %d properties", filepath.Base(path), abookMaxRows)
 		}
 		var card, name string
 		var value sql.NullString
 		if err := rows.Scan(&card, &name, &value); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return AddressBook{}, err
 		}
 		if props[card] == nil {
@@ -568,7 +570,7 @@ func ReadAddressBook(ctx context.Context, path string) (AddressBook, error) {
 		}
 		props[card][name] = value.String
 	}
-	rows.Close()
+	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		return AddressBook{}, err
 	}
@@ -612,7 +614,7 @@ func ReadAddressBook(ctx context.Context, path string) (AddressBook, error) {
 				cl.Members = append(cl.Members, e)
 			}
 		}
-		lrows.Close()
+		_ = lrows.Close()
 		for _, k := range lorder {
 			ab.Lists = append(ab.Lists, *lists[k])
 		}

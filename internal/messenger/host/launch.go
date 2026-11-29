@@ -250,7 +250,7 @@ func InProcess(p sdk.Plugin, log *slog.Logger) Proc {
 	ip := &inProc{stdin: hw, stdout: hr, done: make(chan struct{}), closers: []io.Closer{hr, pw, pr, hw}}
 	go func() {
 		ip.err = sdk.Serve(context.Background(), p, pr, pw, log)
-		pw.Close()
+		_ = pw.Close()
 		close(ip.done)
 	}()
 	return ip

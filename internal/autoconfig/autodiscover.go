@@ -132,7 +132,7 @@ func (d *Discoverer) postPOX(ctx context.Context, rawURL, email, password string
 	var body bytes.Buffer
 	body.WriteString(xml.Header)
 	fmt.Fprintf(&body, `<Autodiscover xmlns="%s"><Request><EMailAddress>`, poxRequestSchema)
-	xml.EscapeText(&body, []byte(email))
+	_ = xml.EscapeText(&body, []byte(email))
 	fmt.Fprintf(&body, `</EMailAddress><AcceptableResponseSchema>%s</AcceptableResponseSchema></Request></Autodiscover>`, poxResponseSchema)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, rawURL, &body)
 	if err != nil {
@@ -274,7 +274,7 @@ func easCandidate(email string, res adResult) Candidate {
 			port, tls = 80, domain.TLSNone
 		}
 		if p := u.Port(); p != "" {
-			fmt.Sscan(p, &port)
+			_, _ = fmt.Sscan(p, &port)
 		}
 		c.Incoming = domain.ServerConfig{Host: strings.ToLower(u.Hostname()), Port: port, TLS: tls, Auth: domain.AuthPassword, Username: email}
 	}

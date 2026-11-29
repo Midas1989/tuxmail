@@ -46,7 +46,7 @@ func Open(p string) (*Source, error) {
 	}
 	head := make([]byte, 4)
 	n, _ := io.ReadFull(f, head)
-	f.Close()
+	_ = f.Close()
 	if n == 4 && string(head) == "PK\x03\x04" {
 		zr, err := zip.OpenReader(p)
 		if err != nil {

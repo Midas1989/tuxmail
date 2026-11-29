@@ -103,8 +103,8 @@ func LoadOrCreateKeys(path string) (Keys, error) {
 		return Keys{}, fmt.Errorf("push: create VAPID keys: %w", err)
 	}
 	if _, err := f.Write(data); err != nil {
-		f.Close()
-		os.Remove(path)
+		_ = f.Close()
+		_ = os.Remove(path)
 		return Keys{}, err
 	}
 	return k, f.Close()
@@ -207,7 +207,7 @@ func (s *Sender) send(ctx context.Context, sub Subscription, n Notification) err
 		return fmt.Errorf("push: send to %s: %w", endpointHost(sub.Endpoint), err)
 	}
 	defer resp.Body.Close()
-	io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 	switch {
 	case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone:
 		if s.Log != nil {

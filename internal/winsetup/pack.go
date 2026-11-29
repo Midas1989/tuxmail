@@ -64,7 +64,7 @@ func WritePayload(w io.Writer, dir string, mtime time.Time) error {
 		if err == nil {
 			_, err = io.Copy(out, f)
 		}
-		f.Close()
+		_ = f.Close()
 		if err != nil {
 			return err
 		}

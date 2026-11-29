@@ -80,16 +80,16 @@ func (w *watcher) connect(ctx context.Context) (*imapclient.Client, *activityCon
 	if err != nil {
 		return nil, nil, err
 	}
-	stop := context.AfterFunc(ctx, func() { c.Close() })
+	stop := context.AfterFunc(ctx, func() { _ = c.Close() })
 	defer stop()
 	unguard := guardStall(ac, w.p.cfg.CommandTimeout)
 	_, err = c.Select(w.folder, &imap.SelectOptions{ReadOnly: true}).Wait()
 	if unguard() {
-		c.Close()
+		_ = c.Close()
 		return nil, nil, ErrStalled
 	}
 	if err != nil {
-		c.Close()
+		_ = c.Close()
 		return nil, nil, ctxErr(ctx, err)
 	}
 	return c, ac, nil
@@ -100,7 +100,7 @@ func (w *watcher) run(ctx context.Context, c *imapclient.Client, ac *activityCon
 	backoff := w.p.cfg.MinBackoff
 	for {
 		err := w.session(ctx, c, ac)
-		c.Close()
+		_ = c.Close()
 		if ctx.Err() != nil {
 			return
 		}
@@ -133,7 +133,7 @@ func (w *watcher) run(ctx context.Context, c *imapclient.Client, ac *activityCon
 // session runs IDLE or NOOP polling on c until the connection fails or ctx
 // ends.
 func (w *watcher) session(ctx context.Context, c *imapclient.Client, ac *activityConn) error {
-	stop := context.AfterFunc(ctx, func() { c.Close() })
+	stop := context.AfterFunc(ctx, func() { _ = c.Close() })
 	defer stop()
 
 	if c.Caps().Has(imap.CapIdle) && !w.p.cfg.DisableIdle {

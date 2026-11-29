@@ -46,13 +46,13 @@ func (s *Service) sealLegacyRecoveryCodes(ctx context.Context) error {
 			var id int64
 			var h []byte
 			if err := rows.Scan(&id, &h); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return err
 			}
 			ids, hashes = append(ids, id), append(hashes, h)
 		}
 		err = rows.Err()
-		rows.Close()
+		_ = rows.Close()
 		if err != nil {
 			return err
 		}
@@ -99,13 +99,13 @@ func (s *Service) useRecoveryCode(ctx context.Context, userID int64, code string
 		var id int64
 		var enc []byte
 		if err := rows.Scan(&id, &enc); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return err
 		}
 		ids, encs = append(ids, id), append(encs, enc)
 	}
 	err = rows.Err()
-	rows.Close()
+	_ = rows.Close()
 	if err != nil {
 		return err
 	}
@@ -158,13 +158,13 @@ func (s *Service) rollbackRecoveryCodes(ctx context.Context, rep *RollbackReport
 	for rows.Next() {
 		var r row
 		if err := rows.Scan(&r.id, &r.enc); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return err
 		}
 		todo = append(todo, r)
 	}
 	err = rows.Err()
-	rows.Close()
+	_ = rows.Close()
 	if err != nil {
 		return err
 	}
@@ -185,13 +185,13 @@ func (s *Service) rollbackRecoveryCodes(ctx context.Context, rep *RollbackReport
 	for names.Next() {
 		var n string
 		if err := names.Scan(&n); err != nil {
-			names.Close()
+			_ = names.Close()
 			return err
 		}
 		rep.UsersWithoutCodes = append(rep.UsersWithoutCodes, n)
 	}
 	err = names.Err()
-	names.Close()
+	_ = names.Close()
 	if err != nil {
 		return err
 	}

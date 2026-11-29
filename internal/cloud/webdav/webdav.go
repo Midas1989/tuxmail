@@ -100,7 +100,7 @@ func (c *Client) request(ctx context.Context, method, p string, body io.Reader, 
 
 func readErr(op string, resp *http.Response) error {
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	return cloud.StatusError(op, resp.StatusCode, string(b))
 }
 
@@ -362,7 +362,7 @@ func (c *Client) Put(ctx context.Context, p string, r io.Reader, size int64, hdr
 	if resp.StatusCode/100 != 2 {
 		return readErr("upload "+p, resp)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	return nil
 }
 
@@ -374,10 +374,10 @@ func (c *Client) Mkdir(ctx context.Context, p string) error {
 	}
 	switch resp.StatusCode {
 	case http.StatusCreated, http.StatusOK:
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		return nil
 	case http.StatusConflict:
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		return fmt.Errorf("webdav: parent of %s: %w", p, cloud.ErrNotFound)
 	}
 	return readErr("mkdir "+p, resp)
@@ -407,7 +407,7 @@ func (c *Client) moveURL(ctx context.Context, from, to string, overwrite bool) e
 	if resp.StatusCode/100 != 2 {
 		return readErr("move", resp)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	return nil
 }
 
@@ -428,7 +428,7 @@ func (c *Client) Delete(ctx context.Context, p string) error {
 	if resp.StatusCode/100 != 2 {
 		return readErr("delete "+p, resp)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	return nil
 }
 

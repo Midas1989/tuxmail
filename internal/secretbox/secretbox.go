@@ -134,8 +134,8 @@ func (kr *KeyRing) writeTemp(path string) (string, error) {
 	}
 	tmp := f.Name()
 	fail := func(err error) (string, error) {
-		f.Close()
-		os.Remove(tmp)
+		_ = f.Close()
+		_ = os.Remove(tmp)
 		return "", err
 	}
 	if err := f.Chmod(0o600); err != nil {
@@ -148,7 +148,7 @@ func (kr *KeyRing) writeTemp(path string) (string, error) {
 		return fail(err)
 	}
 	if err := f.Close(); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return "", err
 	}
 	return tmp, nil
@@ -156,8 +156,8 @@ func (kr *KeyRing) writeTemp(path string) (string, error) {
 
 func syncDir(path string) {
 	if d, err := os.Open(filepath.Dir(path)); err == nil {
-		d.Sync()
-		d.Close()
+		_ = d.Sync()
+		_ = d.Close()
 	}
 }
 
@@ -169,7 +169,7 @@ func (kr *KeyRing) Save(path string) error {
 		return err
 	}
 	if err := os.Rename(tmp, path); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return err
 	}
 	syncDir(path)

@@ -206,7 +206,7 @@ func copyPath(src, dst string) error {
 		return err
 	}
 	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
+		_ = out.Close()
 		return err
 	}
 	return out.Close()
@@ -337,7 +337,7 @@ func (a *App) reindexMessage(ctx context.Context, id int64) {
 		return
 	}
 	raw, err := io.ReadAll(io.LimitReader(r, maxRenderBytes))
-	r.Close()
+	_ = r.Close()
 	if err != nil {
 		return
 	}

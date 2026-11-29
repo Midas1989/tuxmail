@@ -83,15 +83,15 @@ func (t ioTarget) resolve(ctx context.Context) (*resolved, error) {
 		}
 		u, err := svc.GetUserByName(ctx, *t.user)
 		if err != nil {
-			svc.Close()
+			_ = svc.Close()
 			return nil, fmt.Errorf("user %q: %w", *t.user, err)
 		}
 		sec, err := svc.UserSecrets(ctx, u.ID)
 		if err != nil {
-			svc.Close()
+			_ = svc.Close()
 			return nil, err
 		}
-		return &resolved{dir: svc.UserDir(u.ID), dataDir: cfg.DataDir, secrets: sec, server: true, close: func() { svc.Close() }}, nil
+		return &resolved{dir: svc.UserDir(u.ID), dataDir: cfg.DataDir, secrets: sec, server: true, close: func() { _ = svc.Close() }}, nil
 	}
 	exe, _ := os.Executable()
 	loc, err := resolveDataDir(*t.dataDir, *t.portable, exe)
@@ -135,7 +135,7 @@ func (c *cli) openAppOptions(ctx context.Context, r *resolved, withMessenger, co
 	}
 	a, err := app.New(ctx, opts)
 	if err != nil {
-		st.Close()
+		_ = st.Close()
 		return nil, nil, err
 	}
 	return a, st, nil
@@ -506,7 +506,7 @@ func (c *cli) backupCmd(ctx context.Context, args []string) error {
 			err = cerr
 		}
 		if err != nil {
-			os.Remove(tmp)
+			_ = os.Remove(tmp)
 			return err
 		}
 		if err := os.Rename(tmp, path); err != nil {
@@ -541,7 +541,7 @@ func (c *cli) backupCmd(ctx context.Context, args []string) error {
 			return err
 		}
 		baseM, err = backup.Inspect(f, pass)
-		f.Close()
+		_ = f.Close()
 		if err != nil {
 			return fmt.Errorf("base archive: %w", err)
 		}
@@ -696,8 +696,8 @@ func (c *cli) restoreCmd(ctx context.Context, args []string) error {
 				return err
 			}
 			sec = a.Secrets()
-			a.Close()
-			st.Close()
+			_ = a.Close()
+			_ = st.Close()
 		}
 		opts.SecretStore = sec
 		res, err = backup.Restore(ctx, ex, opts)

@@ -427,7 +427,7 @@ func (s *Service) VerifyPasskeyStepUp(ctx context.Context, userID, sessionID int
 		return err
 	}
 	if s.MFASetupRequired(u, sess) {
-		s.Audit(ctx, "passkey.stepup", u.Username, false, "refused: two-factor enrolment pending")
+		_ = s.Audit(ctx, "passkey.stepup", u.Username, false, "refused: two-factor enrolment pending")
 		return ErrMFASetupRequired
 	}
 	return s.verifyStepUp(ctx, u, sess, password, totpCode, recoveryCode)
@@ -472,7 +472,7 @@ func (s *Service) verifyStepUp(ctx context.Context, u *User, sess *Session, pass
 		}
 	} else if u.passwordHash == "" {
 		if (sess.LoginMethod != MethodOIDC && sess.LoginMethod != MethodPasskey) || s.now().Sub(sess.CreatedAt) > FirstPasswordReauthWindow {
-			s.Audit(ctx, "passkey.stepup", u.Username, false, "no recent identity-provider or passkey login")
+			_ = s.Audit(ctx, "passkey.stepup", u.Username, false, "no recent identity-provider or passkey login")
 			return fmt.Errorf("%w: sign in again and retry within %d minutes", ErrReauthRequired, int(FirstPasswordReauthWindow/time.Minute))
 		}
 	}
@@ -547,7 +547,7 @@ func (s *Service) FinishPasskeyRegistration(ctx context.Context, userID int64, c
 		return nil, err
 	}
 	fail := func(reason string, err error) (*Passkey, error) {
-		s.Audit(ctx, "passkey.register", u.Username, false, reason)
+		_ = s.Audit(ctx, "passkey.register", u.Username, false, reason)
 		return nil, err
 	}
 	sd, err := s.takePasskeyChallenge(ctx, challengeID, "register", "", userID)
@@ -600,7 +600,7 @@ func (s *Service) FinishPasskeyRegistration(ctx context.Context, userID int64, c
 	if err != nil {
 		return fail("storing failed: "+err.Error(), err)
 	}
-	s.Audit(ctx, "passkey.register", u.Username, true, fmt.Sprintf("name=%q synced=%v", name, cred.Flags.BackupEligible))
+	_ = s.Audit(ctx, "passkey.register", u.Username, true, fmt.Sprintf("name=%q synced=%v", name, cred.Flags.BackupEligible))
 	row, err := s.passkeyByID(ctx, userID, id)
 	if err != nil {
 		return nil, err
@@ -758,12 +758,12 @@ func (s *Service) finishDiscoverableLogin(ctx context.Context, wa *webauthn.WebA
 	ctx = WithActor(ctx, Actor{Name: "(passkey)", IP: ci.IP})
 	key := passkeyThrottleKey(ci.IP)
 	if err := s.checkThrottle(ctx, key); err != nil {
-		s.Audit(ctx, "login", "(passkey)", false, "throttled")
+		_ = s.Audit(ctx, "login", "(passkey)", false, "throttled")
 		return nil, err
 	}
 	fail := func(target, reason string) (*User, error) {
 		s.recordFailure(ctx, key, networkPolicy)
-		s.Audit(ctx, "login", target, false, "passkey: "+reason)
+		_ = s.Audit(ctx, "login", target, false, "passkey: "+reason)
 		return nil, ErrInvalidCredentials
 	}
 	sd, err := s.takePasskeyChallenge(ctx, challengeID, "login", purpose, 0)

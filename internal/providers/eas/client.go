@@ -468,7 +468,7 @@ func (c *Client) Negotiate(ctx context.Context) error {
 			return fmt.Errorf("eas: OPTIONS: %w", err)
 		}
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		cancel()
 		if redirected, err := c.handleRedirect(ctx, resp); err != nil {
 			return err
@@ -711,7 +711,7 @@ func (c *Client) send(ctx context.Context, r *request) ([]byte, error) {
 			return nil, err
 		}
 		body, rerr := io.ReadAll(io.LimitReader(resp.Body, c.cfg.MaxResponse+1))
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if int64(len(body)) > c.cfg.MaxResponse {
 			return nil, fmt.Errorf("%w (limit %d bytes): %s", ErrResponseTooLarge, c.cfg.MaxResponse, r.cmd)
 		}

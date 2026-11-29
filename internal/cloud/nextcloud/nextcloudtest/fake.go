@@ -232,7 +232,7 @@ func (s *Server) chunked(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_, _ = f.Write(buf.Bytes())
-		f.Close()
+		_ = f.Close()
 		delete(s.uploads, dir)
 		w.WriteHeader(http.StatusCreated)
 	case http.MethodDelete:

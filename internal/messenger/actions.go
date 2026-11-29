@@ -147,7 +147,7 @@ func (s *Service) Send(ctx context.Context, in SendInput) (SendOutput, error) {
 				if h, err := s.blobs.Put(io.LimitReader(rc, MaxMediaSize)); err == nil {
 					_ = s.st.SetChatMessageMedia(ctx, id, h, media.MIMEType, media.Name)
 				}
-				rc.Close()
+				_ = rc.Close()
 			}
 		}
 		out = SendOutput{ChatID: c.ID, ChatMessageID: id, ConversationID: c.ConversationID}
@@ -174,7 +174,7 @@ func (s *Service) Send(ctx context.Context, in SendInput) (SendOutput, error) {
 			r.ReplyTo = ""
 		}
 		err = sendOne(r, &in.Media[i])
-		os.Remove(path)
+		_ = os.Remove(path)
 		if err != nil {
 			return out, err
 		}
@@ -211,7 +211,7 @@ func (s *Service) stageMedia(acc account, m OutgoingMedia) (string, error) {
 		err = fmt.Errorf("messenger: attachment larger than %d MB", MaxMediaSize>>20)
 	}
 	if err != nil {
-		os.Remove(f.Name())
+		_ = os.Remove(f.Name())
 		return "", err
 	}
 	return f.Name(), nil

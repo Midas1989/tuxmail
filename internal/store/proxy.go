@@ -56,12 +56,12 @@ func (s *Store) PurgeProxyCache(ctx context.Context, now time.Time) ([]string, e
 	for rows.Next() {
 		var h string
 		if err := rows.Scan(&h); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		hashes = append(hashes, h)
 	}
-	rows.Close()
+	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}

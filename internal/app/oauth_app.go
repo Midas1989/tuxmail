@@ -426,7 +426,7 @@ func (a *App) StartOAuth(ctx context.Context, in OAuthStartInput) (OAuthFlowStat
 		go func() {
 			<-fl.Done()
 			g, err := fl.Result()
-			a.finishOAuth(context.Background(), f.status.ID, in, g, err)
+			_, _ = a.finishOAuth(context.Background(), f.status.ID, in, g, err)
 		}()
 		return f.status, nil
 	}

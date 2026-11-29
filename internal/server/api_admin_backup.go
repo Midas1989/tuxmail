@@ -113,8 +113,8 @@ func writeBackupKeyFile(path, content string) error {
 	done := false
 	defer func() {
 		if !done {
-			f.Close()
-			os.Remove(tmp)
+			_ = f.Close()
+			_ = os.Remove(tmp)
 		}
 	}()
 	if _, err := f.WriteString(content); err != nil {
