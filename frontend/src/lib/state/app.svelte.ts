@@ -1901,6 +1901,29 @@ export class AppState {
     this.checked = [];
   }
 
+  /** Moves the checked mails (all of one account) into a folder, with undo back to where each came from. */
+  async bulkMove(folderId: number): Promise<void> {
+    if (connection.movesBlocked) return this.toast(t('connection.notAvailableOffline'));
+    const target = this.folder(folderId);
+    const ids = this.checked.filter((id) => {
+      const m = this.messages.find((x) => x.id === id);
+      return !m || m.accountId === target?.accountId;
+    });
+    if (!ids.length || !target) return;
+    const from = new Map<number, number[]>();
+    for (const id of ids) {
+      const prev = this.messages.find((x) => x.id === id)?.folderIds.find((f) => f !== folderId && this.folder(f)?.accountId === target.accountId);
+      if (prev != null) from.set(prev, [...(from.get(prev) ?? []), id]);
+    }
+    await this.api.move(ids, folderId);
+    if (this.selectedMessageId != null && ids.includes(this.selectedMessageId)) void this.selectMessage(null);
+    this.checked = [];
+    this.toast(
+      t(ids.length === 1 ? 'mail.toast.moved' : 'organize.bulk.moved', { count: ids.length, folder: this.folderPath(folderId) }),
+      from.size ? { label: t('common.action.undo'), run: () => void Promise.all([...from].map(([f, back]) => this.api.move(back, f))) } : undefined,
+    );
+  }
+
   /** Hybrid view: drag a bubble onto a folder in the tree. */
   async moveItemToFolder(messageId: number, folderId: number): Promise<void> {
     const target = this.folder(folderId);

@@ -3,14 +3,24 @@
   import FolderInput from '@lucide/svelte/icons/folder-input';
   import { app } from '../../state';
   import { t } from '../../i18n/index.svelte';
+  import { connection } from '../../state/connection.svelte';
   import type { Folder } from '../../types';
 
   interface Props {
-    messageId: number;
+    /** Folders of this account are offered. */
     accountId: number;
     currentFolderIds: number[];
+    /** The one message to move (reading pane) … */
+    messageId?: number;
+    /** … or what to do with the chosen folder instead (several selected mails). */
+    onpick?: (folderId: number) => Promise<void>;
+    /** Why the menu is switched off, e.g. selected mails from several accounts. */
+    disabledReason?: string;
+    size?: number;
   }
-  let { messageId, accountId, currentFolderIds }: Props = $props();
+  let { accountId, currentFolderIds, messageId, onpick, disabledReason, size = 17 }: Props = $props();
+
+  const off = $derived(connection.movesBlocked ? t('connection.notAvailableOffline') : disabledReason);
 
   let open = $state(false);
   let filter = $state('');
@@ -36,7 +46,8 @@
   async function pick(f: Folder) {
     open = false;
     trigger?.focus();
-    await app.moveTo(messageId, f.id);
+    if (onpick) await onpick(f.id);
+    else if (messageId != null) await app.moveTo(messageId, f.id);
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -63,10 +74,10 @@
 </script>
 
 <div class="wrap">
-  <button bind:this={trigger} class="icon-btn" aria-haspopup="menu" aria-expanded={open} title={t('common.action.move')} aria-label={t('common.action.move')} onclick={() => (open = !open)}>
-    <FolderInput size={17} />
+  <button bind:this={trigger} class="icon-btn" aria-haspopup="menu" aria-expanded={open} disabled={!!off} title={off ?? t('common.action.move')} aria-label={t('common.action.move')} data-testid="move-menu" onclick={() => (open = !open)}>
+    <FolderInput {size} />
   </button>
-  {#if open}
+  {#if open && !off}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="backdrop" role="presentation" onclick={() => (open = false)}></div>
     <div class="menu" role="menu" tabindex="-1" bind:this={menu} {onkeydown} aria-label={t('common.action.move')}>

@@ -2621,7 +2621,9 @@
       "archived": "{count} messages archived",
       "archived_one": "Message archived",
       "trashed": "{count} messages moved to the trash",
-      "trashed_one": "Message moved to the trash"
+      "trashed_one": "Message moved to the trash",
+      "moved": "{count} messages moved to “{folder}”",
+      "moveOneAccount": "Select mails from one account only to move them"
     }
   },
   "projects": {

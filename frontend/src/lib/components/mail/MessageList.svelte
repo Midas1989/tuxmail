@@ -24,6 +24,7 @@
   import { app, prefs } from '../../state';
   import { comfort } from '../../state';
   import CategoryTabs from '../comfort/CategoryTabs.svelte';
+  import MoveMenu from './MoveMenu.svelte';
   import { FLAG_ANSWERED, FLAG_FLAGGED, FLAG_FORWARDED, FLAG_SEEN, type MessageSummary } from '../../types';
   import { formatListDate, t } from '../../i18n/index.svelte';
   import Avatar from '../common/Avatar.svelte';
@@ -222,6 +223,11 @@
     if (s.kind === 'searchFolder') return app.searchFolder(s.searchFolderId)?.name ?? '';
     return '';
   });
+  // Moving needs one account: folders belong to an account.
+  const checkedAccounts = $derived([...new Set(app.checked.map((id) => app.messages.find((x) => x.id === id)?.accountId).filter((a): a is number => a != null))]);
+  const bulkMoveAccount = $derived(checkedAccounts.length === 1 ? checkedAccounts[0] : (app.sel.kind === 'folder' ? app.sel.accountId : null));
+  const bulkMoveFrom = $derived(app.sel.kind === 'folder' ? [app.sel.folderId] : []);
+
   const scopeAccount = $derived(
     app.sel.kind === 'folder' ? app.account(app.sel.accountId)?.displayName : app.sel.kind === 'tag' ? t('organize.tags.label') : app.sel.kind === 'searchFolder' ? t('organize.searchFolder.label') : t('mail.sidebar.allAccounts'),
   );
@@ -238,6 +244,7 @@
       <button class="icon-btn" title={t('common.action.markRead')} aria-label={t('common.action.markRead')} onclick={() => app.bulk('read')}><MailOpen size={16} /></button>
       <button use:needsOnlineToMove={notOffline} class="icon-btn" title={t('common.action.archive')} aria-label={t('common.action.archive')} onclick={() => app.bulk('archive')}><Archive size={16} /></button>
       <button use:needsOnlineToMove={notOffline} class="icon-btn" title={t('common.action.delete')} aria-label={t('common.action.delete')} onclick={() => app.bulk('trash')}><Trash size={16} /></button>
+      <MoveMenu size={16} accountId={bulkMoveAccount ?? 0} currentFolderIds={bulkMoveFrom} disabledReason={checkedAccounts.length > 1 || bulkMoveAccount == null ? t('organize.bulk.moveOneAccount') : undefined} onpick={(fid) => app.bulkMove(fid)} />
       <button class="icon-btn bulk-more" title={t('nav.more')} aria-label={t('nav.more')} aria-haspopup="menu" onclick={(e) => (bulkMore = { x: e.clientX, y: e.clientY })}><Ellipsis size={16} /></button>
     </header>
   {:else}

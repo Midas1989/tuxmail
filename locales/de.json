@@ -2620,7 +2620,9 @@
       "archived": "{count} Nachrichten archiviert",
       "archived_one": "Nachricht archiviert",
       "trashed": "{count} Nachrichten in den Papierkorb verschoben",
-      "trashed_one": "Nachricht in den Papierkorb verschoben"
+      "trashed_one": "Nachricht in den Papierkorb verschoben",
+      "moved": "{count} Nachrichten nach „{folder}“ verschoben",
+      "moveOneAccount": "Zum Verschieben nur Mails eines Kontos auswählen"
     }
   },
   "projects": {
