@@ -585,6 +585,8 @@ Fortschritt und Ergebnis stehen in `/var/lib/tuxmail/update/status.json`, Einzel
 `journalctl -u tuxmail-update`. Ohne den Helfer (Docker, `tuxmail_self_update_enabled: false`, manuelle Installation ohne
 die Dateien aus `systemd/`) zeigt die Oberfläche nur den Befehl: `docker pull ghcr.io/midas1989/tuxmail:<version>` bzw.
 `ansible-playbook site.yml -e tuxmail_version=<version> --tags tuxmail`.
+Die Seite sagt dabei, woran es liegt: Container, Helfer nicht installiert (Server mit einem Playbook vor 1.3.0 oder von Hand
+aktualisiert: einmal das aktuelle Playbook ausführen) oder installiert, aber `update.self_update` aus.
 
 **Wichtig:** Ein späterer Playbook-Lauf mit älterem `tuxmail_version` im Inventar stellt die alte Version wieder her. Nach einem
 Update über die Oberfläche `tuxmail_version` im Inventar nachziehen. Development-Builds (`1.2.0-dev.<sha>`) bekommen kein Update

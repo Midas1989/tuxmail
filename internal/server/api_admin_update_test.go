@@ -21,9 +21,36 @@ import (
 
 const updateAPI = "/api/admin/update"
 
-// updateEnv runs a server with a fake GitHub that announces `latest`.
+// fakeUpdateHost points the helper and container checks at a temporary
+// directory: helper installs tuxmail-update and its path unit there,
+// container adds a /.dockerenv.
+func fakeUpdateHost(t *testing.T, helper, container bool) {
+	t.Helper()
+	dir := t.TempDir()
+	h, u, c := updateHelperPaths, updatePathUnitPaths, containerMarkers
+	t.Cleanup(func() { updateHelperPaths, updatePathUnitPaths, containerMarkers = h, u, c })
+	updateHelperPaths = []string{filepath.Join(dir, "tuxmail-update")}
+	updatePathUnitPaths = []string{filepath.Join(dir, "tuxmail-update.path")}
+	containerMarkers = []string{filepath.Join(dir, ".dockerenv")}
+	touch := func(p string) {
+		if err := os.WriteFile(p, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if helper {
+		touch(updateHelperPaths[0])
+		touch(updatePathUnitPaths[0])
+	}
+	if container {
+		touch(containerMarkers[0])
+	}
+}
+
+// updateEnv runs a server with a fake GitHub that announces `latest`;
+// with selfUpdate the helper counts as installed and enabled.
 func updateEnv(t *testing.T, version, latest string, selfUpdate bool, hits *atomic.Int32) (*env, *browser) {
 	t.Helper()
+	fakeUpdateHost(t, selfUpdate, false)
 	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
 		json.NewEncoder(w).Encode(map[string]any{"tag_name": "v" + latest})
@@ -203,5 +230,38 @@ func TestAdminUpdateRunStatusFromHelper(t *testing.T) {
 	write(`not json`)
 	if _, m = admin.do("GET", updateAPI, nil); m["run"] != nil {
 		t.Fatal(m["run"])
+	}
+}
+
+// The page says why there is no button: container, helper not installed
+// (server brought to 1.3.0 without the 1.3.0 playbook) or not enabled.
+func TestAdminUpdateSetupReason(t *testing.T) {
+	cases := []struct {
+		name                  string
+		helper, container, on bool
+		setup                 string
+	}{
+		{"ready", true, false, true, "ready"},
+		{"helper missing although enabled", false, false, true, "missing"},
+		{"helper missing", false, false, false, "missing"},
+		{"helper not enabled", true, false, false, "not_enabled"},
+		{"container", false, true, false, "container"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var hits atomic.Int32
+			_, admin := updateEnv(t, "1.3.0", "1.3.1", c.on, &hits)
+			fakeUpdateHost(t, c.helper, c.container)
+			_, m := admin.do("GET", updateAPI, nil)
+			if m["setup"] != c.setup || m["selfUpdate"] != (c.setup == "ready") {
+				t.Fatalf("got setup=%v selfUpdate=%v", m["setup"], m["selfUpdate"])
+			}
+			if c.setup != "ready" {
+				resp, m := admin.do("POST", updateAPI, map[string]any{"version": "1.3.1", "reauth": map[string]string{"password": pw}})
+				if resp.StatusCode != http.StatusConflict || m["error"] != "update_unsupported" {
+					t.Fatalf("request without a working helper: %d %v", resp.StatusCode, m)
+				}
+			}
+		})
 	}
 }

@@ -8,8 +8,8 @@ import { i18n } from '../../i18n/index.svelte';
 
 const h = vi.hoisted(() => ({
   probe: vi.fn(),
-  saveCalendar: vi.fn(async () => ({ id: 9 })),
-  addDavAccount: vi.fn(async () => ({ id: 3 })),
+  saveCalendar: vi.fn(async (_input: Record<string, unknown>) => ({ id: 9 })),
+  addDavAccount: vi.fn(async (_input: Record<string, unknown>) => ({ id: 3 })),
 }));
 
 vi.mock('../../state', () => ({

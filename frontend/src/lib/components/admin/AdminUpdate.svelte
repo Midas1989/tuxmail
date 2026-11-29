@@ -42,7 +42,11 @@
   const canUpdate = $derived(!!status?.available && status.selfUpdate && !active);
 
   const dockerCommand = $derived(`docker pull ghcr.io/midas1989/tuxmail:${status?.latest ?? ''}`);
-  const ansibleCommand = $derived(`ansible-playbook site.yml -e tuxmail_version=${status?.latest ?? ''} --tags tuxmail`);
+  // Setting the helper up without an update available: the playbook with the running version.
+  const playbookVersion = $derived(status?.available ? (status.latest ?? '') : (status?.current ?? ''));
+  const ansibleCommand = $derived(`ansible-playbook site.yml -e tuxmail_version=${playbookVersion} --tags tuxmail`);
+  /** The server says why there is no button (from 1.3.3 on). */
+  const helperProblem = $derived(!!status?.enabled && !status.selfUpdate && (status.setup === 'missing' || status.setup === 'not_enabled'));
 
   async function load(refresh = false) {
     try {
@@ -156,7 +160,18 @@
       <p class="what" data-testid="update-uptodate">{t('admin.update.upToDate')}</p>
     {/if}
 
-    {#if status.available && !status.selfUpdate}
+    {#if helperProblem && status.setup}
+      <div class="manual" data-testid="update-setup" data-setup={status.setup}>
+        <p class="what">{status.setup === 'missing' ? t('admin.update.setupMissing') : t('admin.update.setupNotEnabled')}</p>
+        <pre class="mono">{ansibleCommand}</pre>
+        <p class="what">{t('admin.update.inventory', { version: playbookVersion })}</p>
+      </div>
+    {:else if status.available && !status.selfUpdate && status.setup === 'container'}
+      <div class="manual" data-testid="update-manual">
+        <p class="what">{t('admin.update.manualContainer')}</p>
+        <pre class="mono">{dockerCommand}</pre>
+      </div>
+    {:else if status.available && !status.selfUpdate}
       <div class="manual" data-testid="update-manual">
         <p class="what">{t('admin.update.manual')}</p>
         <p class="what">{t('admin.update.manualDocker')}</p>

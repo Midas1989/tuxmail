@@ -1,1 +1,0 @@
-Move several mails to a folder, faster switching in the web app, add calendars by address (subscription or CalDAV is detected).

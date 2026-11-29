@@ -620,6 +620,31 @@ describe('AdminUpdate', () => {
     expect(manual.textContent).toContain('-e tuxmail_version=1.3.0');
   });
 
+  it('says why there is no button: helper not installed, switched off, or a container', async () => {
+    let el = show(AdminUpdate, panel(fake({ current: '1.3.0', latest: '1.3.1', available: true, selfUpdate: false, setup: 'missing' })));
+    await settle();
+    expect(q(el, 'update-start')).toBeNull();
+    let box = q(el, 'update-setup')!;
+    expect(box.dataset.setup).toBe('missing');
+    expect(box.textContent).toContain('ansible-playbook site.yml -e tuxmail_version=1.3.1 --tags tuxmail');
+    expect(box.textContent).not.toContain('docker');
+    expect(q(el, 'update-manual')).toBeNull();
+
+    // Also when up to date: set up now, with the running version.
+    el = show(AdminUpdate, panel(fake({ current: '1.3.1', latest: '1.3.1', available: false, selfUpdate: false, setup: 'not_enabled' })));
+    await settle();
+    box = q(el, 'update-setup')!;
+    expect(box.dataset.setup).toBe('not_enabled');
+    expect(box.textContent).toContain('tuxmail_version=1.3.1');
+
+    el = show(AdminUpdate, panel(fake({ current: '1.3.0', latest: '1.3.1', available: true, selfUpdate: false, setup: 'container' })));
+    await settle();
+    const manual = q(el, 'update-manual')!;
+    expect(manual.textContent).toContain('docker pull ghcr.io/midas1989/tuxmail:1.3.1');
+    expect(manual.textContent).not.toContain('ansible-playbook');
+    expect(q(el, 'update-setup')).toBeNull();
+  });
+
   it('offers nothing for development builds, a disabled check or an unreachable GitHub', async () => {
     let el = show(AdminUpdate, panel(fake({ devBuild: true, current: '1.2.0-dev.abc', latest: '1.3.0', available: false })));
     await settle();

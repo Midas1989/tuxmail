@@ -45,6 +45,46 @@ const (
 	updateRunning = "running"
 )
 
+// Where the update helper is installed (deploy/ansible/roles/tuxmail/tasks/update.yml).
+// Variables, so tests can point them elsewhere.
+var (
+	updateHelperPaths   = []string{"/usr/local/sbin/tuxmail-update"}
+	updatePathUnitPaths = []string{"/etc/systemd/system/tuxmail-update.path", "/lib/systemd/system/tuxmail-update.path", "/usr/lib/systemd/system/tuxmail-update.path"}
+	containerMarkers    = []string{"/.dockerenv", "/run/.containerenv"}
+)
+
+// Why the button "Update now" is (not) there, for the admin page.
+const (
+	updateSetupReady      = "ready"       // helper installed and enabled
+	updateSetupContainer  = "container"   // Docker/Podman: pull the new image
+	updateSetupMissing    = "missing"     // no helper on this host (playbook older than 1.3.0, manual install)
+	updateSetupNotEnabled = "not_enabled" // helper there, but update.self_update is off
+)
+
+func anyExists(paths []string) bool {
+	for _, p := range paths {
+		if _, err := os.Stat(p); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// updateSetup tells whether this installation can update itself and, if
+// not, why. The helper files are only looked at (ProtectSystem keeps /usr
+// and /etc readable), never run.
+func (s *Server) updateSetup() string {
+	switch {
+	case anyExists(containerMarkers):
+		return updateSetupContainer
+	case !anyExists(updateHelperPaths) || !anyExists(updatePathUnitPaths):
+		return updateSetupMissing
+	case !s.cfg.Update.SelfUpdate:
+		return updateSetupNotEnabled
+	}
+	return updateSetupReady
+}
+
 func (s *Server) updateDir() string { return filepath.Join(s.cfg.DataDir, updateDirName) }
 
 // updateRun is status.json as the helper writes it.
@@ -100,10 +140,12 @@ func (s *Server) updateInFlight() bool {
 }
 
 func (s *Server) handleAdminUpdateStatus(w http.ResponseWriter, r *http.Request, a *authInfo) {
+	setup := s.updateSetup()
 	view := map[string]any{
 		"enabled":    s.cfg.Update.Check,
 		"current":    s.version,
-		"selfUpdate": s.cfg.Update.Check && s.cfg.Update.SelfUpdate,
+		"selfUpdate": s.cfg.Update.Check && setup == updateSetupReady,
+		"setup":      setup,
 		"run":        s.readUpdateRun(),
 		"reauth":     map[string]bool{"password": a.User.HasPassword, "code": a.User.TOTPEnabled},
 	}
@@ -134,7 +176,7 @@ func (s *Server) handleAdminUpdateRequest(w http.ResponseWriter, r *http.Request
 	if !readJSON(w, r, &req) {
 		return
 	}
-	if !s.cfg.Update.Check || !s.cfg.Update.SelfUpdate {
+	if !s.cfg.Update.Check || s.updateSetup() != updateSetupReady {
 		writeError(w, http.StatusConflict, "update_unsupported", "this installation cannot update itself")
 		return
 	}

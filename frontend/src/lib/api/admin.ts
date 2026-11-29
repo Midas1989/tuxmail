@@ -215,6 +215,12 @@ export interface UpdateStatus {
   checkedAt?: string;
   /** The root helper is installed: "Update now" works. Otherwise only the commands are shown. */
   selfUpdate: boolean;
+  /**
+   * Why (not): ready = button works; container = Docker/Podman, pull the image; missing = the helper is not
+   * installed (server updated without the 1.3.0 playbook); not_enabled = installed but update.self_update off.
+   * Missing on servers before 1.3.3.
+   */
+  setup?: 'ready' | 'container' | 'missing' | 'not_enabled';
   run: UpdateRun | null;
   /** Which proofs the confirmation asks for. */
   reauth: { password: boolean; code: boolean };
@@ -776,6 +782,7 @@ export class MockAdminClient implements AdminClient {
       releaseUrl: 'https://github.com/Midas1989/tuxmail/releases/tag/v1.3.0',
       devBuild: false,
       selfUpdate: true,
+      setup: 'ready',
       checkedAt: this.now().toISOString(),
       run: this.updateRun,
       reauth: { password: true, code: false },
