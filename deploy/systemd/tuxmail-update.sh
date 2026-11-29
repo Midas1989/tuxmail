@@ -223,10 +223,12 @@ fi
 
 progress extract "Entpacke $asset."
 # Nur normale Dateien, Verzeichnisse und Symlinks innerhalb des Archivs; keine absoluten Pfade und kein "..".
-if tar -tzf "$work/$asset" | grep -Eq '^/|(^|/)\.\.(/|$)'; then
+# -P: Namen so auflisten, wie sie im Archiv stehen (manche tar-Versionen kürzen sonst den führenden "/").
+if tar -tzPf "$work/$asset" | grep -Eq '^/|(^|/)\.\.(/|$)' ||
+    LC_ALL=C tar -tzf "$work/$asset" 2>&1 >/dev/null | grep -q 'Removing leading'; then
     die extract "Das Archiv enthält unzulässige Pfade."
 fi
-if tar -tvzf "$work/$asset" | awk '
+if tar -tvzPf "$work/$asset" | awk '
     { t = substr($1, 1, 1) }
     t != "-" && t != "d" && t != "l" { bad = 1 }
     t == "l" && ($NF ~ /^\// || $NF ~ /(^|\/)\.\.(\/|$)/) { bad = 1 }
