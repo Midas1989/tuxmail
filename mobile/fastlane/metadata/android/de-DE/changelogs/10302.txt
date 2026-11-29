@@ -1,0 +1,1 @@
+Mehrere Mails in einen Ordner verschieben, schnelleres Umschalten in der PWA, Kalender über eine Adresse hinzufügen (Abo oder CalDAV wird erkannt).
