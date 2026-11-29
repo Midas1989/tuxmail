@@ -86,6 +86,59 @@ func (p *Provider) FetchPartial(ctx context.Context, folderRemoteID string, ids 
 	return out, nil
 }
 
+var _ domain.BatchFetcher = (*Provider)(nil)
+
+// FetchRawBatch implements domain.BatchFetcher with one UID FETCH
+// (UID BODY.PEEK[]) for all ids of the folder: the server streams the
+// messages back to back, so a batch costs one round trip instead of one
+// per message. Every literal is bounded by maxSize (and the configured
+// maximum), the whole answer by maxFetchTotal.
+func (p *Provider) FetchRawBatch(ctx context.Context, folderRemoteID string, ids []string, maxSize int64) (map[string][]byte, error) {
+	if maxSize <= 0 || maxSize > p.cfg.MaxMessageSize {
+		maxSize = p.cfg.MaxMessageSize
+	}
+	var uids []uint32
+	for _, id := range ids {
+		u, err := parseUID(domain.RemoteRef{FolderRemoteID: folderRemoteID, ID: id})
+		if err != nil {
+			continue // not an IMAP UID (e.g. a local placeholder)
+		}
+		uids = append(uids, uint32(u))
+	}
+	out := make(map[string][]byte, len(uids))
+	if len(uids) == 0 {
+		return out, nil
+	}
+	body := &imap.FetchItemBodySection{Peek: true}
+	err := p.do(ctx, func(c *imapclient.Client) error {
+		if err := ensureSelected(c, folderRemoteID); err != nil {
+			return err
+		}
+		opts := &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{body}}
+		msgs, err := collectFetch(c, c.Fetch(uidSet(uids), opts), maxSize, maxFetchTotal, 2*len(uids)+100)
+		if err != nil {
+			return fmt.Errorf("imap: fetch bodies: %w", err)
+		}
+		want := make(map[uint32]bool, len(uids))
+		for _, u := range uids {
+			want[u] = true
+		}
+		for _, m := range msgs {
+			if m.UID == 0 || !want[uint32(m.UID)] {
+				continue
+			}
+			if raw := m.FindBodySection(body); raw != nil {
+				out[strconv.FormatUint(uint64(m.UID), 10)] = raw
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 var _ domain.TextSearcher = (*Provider)(nil)
 
 // SearchText implements domain.TextSearcher with UID SEARCH TEXT (header

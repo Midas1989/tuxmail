@@ -38,6 +38,17 @@ type PartialFetcher interface {
 	FetchPartial(ctx context.Context, folderRemoteID string, ids []string, maxBodyBytes int64) (map[string][]byte, error)
 }
 
+// BatchFetcher is implemented by providers that can download the complete
+// raw messages of many ids of one folder in a single request (IMAP: one
+// UID FETCH BODY.PEEK[] for a UID set) instead of one round trip each. The
+// sync engine uses it for the body downloads. The result maps the ids
+// found to their raw message; missing ids were not found. Every message is
+// bounded by maxSize; a larger one fails the whole call (the caller then
+// falls back to single downloads). It never marks a message as read.
+type BatchFetcher interface {
+	FetchRawBatch(ctx context.Context, folderRemoteID string, ids []string, maxSize int64) (map[string][]byte, error)
+}
+
 // TextSearcher is implemented by providers that can search the text of the
 // messages of a folder on the server (IMAP SEARCH TEXT). The sync engine
 // uses it to find mails kept with their header only by their body; it

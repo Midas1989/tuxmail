@@ -119,7 +119,7 @@ type Config struct {
 	DownloadPaused func() bool
 	// BackfillPause is the pause between two download batches caused by the
 	// day count, so that switching to "all" or a larger count never floods
-	// the connection (default 20 s).
+	// the connection (default 2 s; the bodies come in batched requests).
 	BackfillPause time.Duration
 	// ReleaseBatch is the number of bodies released per worker cycle (default 200).
 	ReleaseBatch int
@@ -128,7 +128,8 @@ type Config struct {
 	ReleaseGrace time.Duration
 	// MaxBodySize skips downloading larger messages (default 50 MiB).
 	MaxBodySize int64
-	// BackfillBatch is the number of bodies downloaded per worker cycle (default 50).
+	// BackfillBatch is the number of bodies downloaded per worker cycle (default 300,
+	// fetched in a few batched requests where the provider supports it).
 	BackfillBatch int
 	// IngestBatch is the number of new messages committed per batch during
 	// a folder sync; events are published after each batch (default 100).
@@ -192,13 +193,13 @@ func (c *Config) defaults() error {
 		c.Bodies = BodiesRecent
 	}
 	setInt(&c.ReleaseBatch, 200)
-	setDur(&c.BackfillPause, 20*time.Second)
+	setDur(&c.BackfillPause, 2*time.Second)
 	setDur(&c.ReleaseGrace, 24*time.Hour)
 	setInt(&c.RecentBodyDays, DefaultRecentBodyDays)
 	if c.MaxBodySize <= 0 {
 		c.MaxBodySize = 50 << 20
 	}
-	setInt(&c.BackfillBatch, 50)
+	setInt(&c.BackfillBatch, 300)
 	setInt(&c.IngestBatch, 100)
 	setDur(&c.PollInterval, 5*time.Minute)
 	setDur(&c.FolderListInterval, 15*time.Minute)

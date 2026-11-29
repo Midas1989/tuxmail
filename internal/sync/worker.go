@@ -54,6 +54,10 @@ type Worker struct {
 	lastProgress time.Time
 	// lastEarlyRetry is when a manual sync last cut a backoff short.
 	lastEarlyRetry time.Time
+	// prefetched holds bodies of the chunk being ingested that were loaded
+	// in one batched request (by remote id; only used by the worker's own
+	// goroutine during syncFolderChunk).
+	prefetched map[string][]byte
 }
 
 // protection describes what a pending operation changed locally, so that a

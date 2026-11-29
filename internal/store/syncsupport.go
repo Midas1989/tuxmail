@@ -195,6 +195,8 @@ type BodyTask struct {
 	FolderID       int64
 	FolderRemoteID string
 	RemoteRef      string
+	// Size is the message size reported by the server (0 = unknown).
+	Size int64
 }
 
 // MessagesWithoutBody returns up to limit live messages of an account
@@ -204,7 +206,7 @@ type BodyTask struct {
 // Locations whose remote ref starts with skipRefPrefix (placeholders of
 // pending operations) are ignored.
 func (s *Store) MessagesWithoutBody(ctx context.Context, accountID int64, notBefore time.Time, maxSize int64, skipRefPrefix string, limit int) ([]BodyTask, error) {
-	rows, err := s.q(ctx).QueryContext(ctx, `SELECT m.id, f.id, f.remote_id, MIN(l.remote_ref)
+	rows, err := s.q(ctx).QueryContext(ctx, `SELECT m.id, f.id, f.remote_id, MIN(l.remote_ref), COALESCE(m.size, 0)
 		FROM messages m
 		JOIN message_locations l ON l.message_id = m.id
 		JOIN folders f ON f.id = l.folder_id
@@ -219,7 +221,7 @@ func (s *Store) MessagesWithoutBody(ctx context.Context, accountID int64, notBef
 	}
 	return collect(rows, func(sc scanner) (BodyTask, error) {
 		var t BodyTask
-		return t, sc.Scan(&t.MessageID, &t.FolderID, &t.FolderRemoteID, &t.RemoteRef)
+		return t, sc.Scan(&t.MessageID, &t.FolderID, &t.FolderRemoteID, &t.RemoteRef, &t.Size)
 	})
 }
 

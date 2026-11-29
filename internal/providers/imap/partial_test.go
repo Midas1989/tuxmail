@@ -4,6 +4,7 @@ package imap
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -106,5 +107,56 @@ func TestConfirmExisting(t *testing.T) {
 	}
 	if got, _ := p.ConfirmExisting(ctx, "INBOX", "", []string{r1.ID}); len(got) != 0 {
 		t.Errorf("no state = %v", got)
+	}
+}
+
+// FetchRawBatch loads complete messages of one folder in one request, never
+// marks them read and skips ids that are not UIDs or not there.
+func TestFetchRawBatch(t *testing.T) {
+	for name, caps := range map[string]imap.CapSet{"full": capsFull, "minimal": capsMinimal} {
+		t.Run(name, func(t *testing.T) {
+			ts := newTestServer(t, caps)
+			p := ts.provider(t)
+			ctx := context.Background()
+			var ids []string
+			for i := range 5 {
+				raw := fmt.Sprintf("From: Bob <bob@example.org>\r\nSubject: Nr %d\r\nMessage-ID: <b%d@x>\r\n\r\nInhalt %d\r\n", i, i, i)
+				r, err := p.Append(ctx, "INBOX", strings.NewReader(raw), nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				ids = append(ids, r.ID)
+			}
+			got, err := p.FetchRawBatch(ctx, "INBOX", append(ids, "~pending:1", "999"), 1<<20)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(got) != 5 {
+				t.Fatalf("got %d messages, want 5", len(got))
+			}
+			for i, id := range ids {
+				if !strings.Contains(string(got[id]), fmt.Sprintf("Inhalt %d", i)) || !strings.Contains(string(got[id]), "Subject: Nr") {
+					t.Errorf("message %s: %q", id, got[id])
+				}
+			}
+			d, _, err := p.Sync(ctx, "INBOX", "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, m := range d.Added {
+				for _, f := range m.Flags {
+					if f == domain.FlagSeen {
+						t.Fatal("batch download marked a message read")
+					}
+				}
+			}
+			// A message over the limit fails the batch (the caller falls back).
+			if _, err := p.FetchRawBatch(ctx, "INBOX", ids, 20); err == nil {
+				t.Fatal("oversized message accepted")
+			}
+			if got, err := p.FetchRawBatch(ctx, "INBOX", ids[:1], 1<<20); err != nil || len(got) != 1 {
+				t.Fatalf("connection not usable after an oversized batch: %v %d", err, len(got))
+			}
+		})
 	}
 }

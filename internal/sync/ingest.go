@@ -128,6 +128,10 @@ func (w *Worker) syncFolderChunk(ctx context.Context, f domain.Folder) (bool, er
 		}
 		w.setProgress(f, local, delta.Total, quiet)
 	}
+	if !quiet {
+		w.prefetched = w.prefetchNew(ctx, f, added)
+		defer func() { w.prefetched = nil }()
+	}
 	for i := 0; i < len(added); i += w.m.cfg.IngestBatch {
 		if err := ctx.Err(); err != nil {
 			return false, err // stop quickly; this chunk is fetched again next time
@@ -358,7 +362,7 @@ func (w *Worker) ingest(ctx context.Context, f domain.Folder, rm domain.RemoteMe
 				return nil, err
 			}
 		}
-		r, err := w.fetchRaw(ctx, rm.Ref)
+		r, err := w.fetchRawPrefetched(ctx, rm.Ref)
 		switch {
 		case err == nil:
 			raw = r
@@ -527,6 +531,67 @@ func fingerprint(h domain.MessageHeaderInfo, ct *content.Content) string {
 // size limit while the message is being received.
 type limitedFetcher interface {
 	FetchRawLimit(ctx context.Context, ref domain.RemoteRef, limit int64) (io.ReadCloser, error)
+}
+
+// prefetchNew loads the bodies of new mail of an incremental sync (which
+// ingest downloads right away, for events and workflows) in batched requests
+// instead of one round trip per mail. Failures are ignored: ingest then
+// downloads the mail on its own.
+func (w *Worker) prefetchNew(ctx context.Context, f domain.Folder, added []domain.RemoteMessage) map[string][]byte {
+	if len(added) < 2 {
+		return nil
+	}
+	var bf domain.BatchFetcher
+	if err := w.withProvider(ctx, func(p domain.MailProvider) error {
+		bf, _ = p.(domain.BatchFetcher)
+		return nil
+	}); err != nil || bf == nil {
+		return nil
+	}
+	tasks := make([]store.BodyTask, 0, len(added))
+	for _, rm := range added {
+		if rm.Size > 0 && rm.Size > w.m.cfg.MaxBodySize {
+			continue
+		}
+		// A copy of a mail whose body is stored (moved by another client)
+		// needs no download.
+		if id := threading.NormalizeMessageID(rm.Header.MessageID); id != "" {
+			if e, err := w.m.st.FindMessageByMessageID(ctx, w.acc.ID, id); err == nil && e.BlobHash != "" {
+				continue
+			}
+		}
+		tasks = append(tasks, store.BodyTask{FolderRemoteID: f.RemoteID, RemoteRef: rm.Ref.ID, Size: rm.Size})
+	}
+	out := make(map[string][]byte, len(tasks))
+	for _, group := range bodyBatches(tasks) {
+		ids := make([]string, len(group))
+		for i, t := range group {
+			ids[i] = t.RemoteRef
+		}
+		var got map[string][]byte
+		err := w.withProvider(ctx, func(p domain.MailProvider) error {
+			var err error
+			got, err = bf.FetchRawBatch(ctx, f.RemoteID, ids, w.m.cfg.MaxBodySize)
+			return err
+		})
+		if err != nil {
+			w.log.Debug("sync: batched download of new mail failed", "folder", f.RemoteID, "err", err)
+			return out
+		}
+		for id, raw := range got {
+			out[id] = raw
+		}
+	}
+	return out
+}
+
+// fetchRawPrefetched returns the body loaded by prefetchNew, else downloads it.
+func (w *Worker) fetchRawPrefetched(ctx context.Context, ref domain.RemoteRef) ([]byte, error) {
+	if raw, ok := w.prefetched[ref.ID]; ok {
+		delete(w.prefetched, ref.ID)
+		return raw, nil
+	}
+	return w.fetchRaw(ctx, ref)
 }
 
 func (w *Worker) fetchRaw(ctx context.Context, ref domain.RemoteRef) ([]byte, error) {
@@ -847,35 +912,20 @@ func (w *Worker) backfillBodies(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	done := 0
+	var todo []store.BodyTask
 	for _, t := range tasks {
 		if w.bodyFailedFor(t.MessageID) {
 			continue
 		}
-		if done >= cfg.BackfillBatch {
+		if len(todo) >= cfg.BackfillBatch {
 			break
 		}
-		raw, err := w.fetchRaw(ctx, domain.RemoteRef{FolderRemoteID: t.FolderRemoteID, ID: t.RemoteRef})
-		if err != nil {
-			if ctx.Err() != nil || IsNetworkError(err) {
-				return false, err
-			}
-			w.log.Info("sync: body download failed", "message", t.MessageID, "err", err)
-			w.mu.Lock()
-			w.bodyFailed[t.MessageID] = true
-			w.mu.Unlock()
-			continue
-		}
-		msg, err := w.m.st.GetMessage(ctx, t.MessageID)
-		if err != nil {
-			continue
-		}
-		if _, err := w.m.bodyArrived(ctx, msg, raw); err != nil {
-			return false, err
-		}
-		done++
+		todo = append(todo, t)
 	}
-	more := done >= cfg.BackfillBatch
+	if _, err := w.downloadBodies(ctx, todo); err != nil {
+		return false, err
+	}
+	more := len(todo) >= cfg.BackfillBatch
 	if more && rule.setting {
 		// Pause before the next batch (nextDue wakes the worker then).
 		w.mu.Lock()
@@ -884,6 +934,125 @@ func (w *Worker) backfillBodies(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 	return more, nil
+}
+
+// Bounds of one batched body download (domain.BatchFetcher): at most this
+// many messages and, by the sizes the server reported, this many bytes.
+const (
+	bodyBatchMessages = 100
+	bodyBatchBytes    = 24 << 20
+)
+
+// downloadBodies downloads and stores the bodies of tasks, newest first. With
+// a provider that supports it, the mails of one folder come in batches with a
+// single request each (one round trip instead of one per mail, the main cost
+// of a first sync over a slow line); a batch that fails for another reason than
+// the network falls back to single downloads, so one broken or oversized mail
+// does not block the others. It returns the number of bodies stored.
+func (w *Worker) downloadBodies(ctx context.Context, tasks []store.BodyTask) (int, error) {
+	var bf domain.BatchFetcher
+	if err := w.withProvider(ctx, func(p domain.MailProvider) error {
+		bf, _ = p.(domain.BatchFetcher)
+		return nil
+	}); err != nil {
+		return 0, err
+	}
+	done := 0
+	store1 := func(t store.BodyTask, raw []byte) error {
+		msg, err := w.m.st.GetMessage(ctx, t.MessageID)
+		if err != nil {
+			return nil // deleted meanwhile
+		}
+		if _, err := w.m.bodyArrived(ctx, msg, raw); err != nil {
+			return err
+		}
+		done++
+		return nil
+	}
+	single := func(t store.BodyTask) error {
+		raw, err := w.fetchRaw(ctx, domain.RemoteRef{FolderRemoteID: t.FolderRemoteID, ID: t.RemoteRef})
+		if err != nil {
+			if ctx.Err() != nil || IsNetworkError(err) {
+				return err
+			}
+			w.log.Info("sync: body download failed", "message", t.MessageID, "err", err)
+			w.mu.Lock()
+			w.bodyFailed[t.MessageID] = true
+			w.mu.Unlock()
+			return nil
+		}
+		return store1(t, raw)
+	}
+	if bf == nil {
+		for _, t := range tasks {
+			if err := single(t); err != nil {
+				return done, err
+			}
+		}
+		return done, nil
+	}
+	for _, group := range bodyBatches(tasks) {
+		if err := ctx.Err(); err != nil {
+			return done, err
+		}
+		ids := make([]string, len(group))
+		for i, t := range group {
+			ids[i] = t.RemoteRef
+		}
+		var got map[string][]byte
+		err := w.withProvider(ctx, func(p domain.MailProvider) error {
+			var err error
+			got, err = bf.FetchRawBatch(ctx, group[0].FolderRemoteID, ids, w.m.cfg.MaxBodySize)
+			return err
+		})
+		if err != nil {
+			if ctx.Err() != nil || IsNetworkError(err) {
+				return done, err
+			}
+			w.log.Info("sync: batched body download failed, loading one by one", "folder", group[0].FolderRemoteID, "count", len(group), "err", err)
+			for _, t := range group {
+				if err := single(t); err != nil {
+					return done, err
+				}
+			}
+			continue
+		}
+		for _, t := range group {
+			raw, ok := got[t.RemoteRef]
+			if !ok {
+				// Not in the answer (expunged meanwhile, or a server that
+				// skipped it): the single download decides.
+				if err := single(t); err != nil {
+					return done, err
+				}
+				continue
+			}
+			if err := store1(t, raw); err != nil {
+				return done, err
+			}
+		}
+	}
+	return done, nil
+}
+
+// bodyBatches splits tasks into runs of the same folder, each within the
+// batch bounds; the order (newest first) is kept.
+func bodyBatches(tasks []store.BodyTask) [][]store.BodyTask {
+	var out [][]store.BodyTask
+	var cur []store.BodyTask
+	var bytes int64
+	for _, t := range tasks {
+		if len(cur) > 0 && (cur[0].FolderRemoteID != t.FolderRemoteID || len(cur) >= bodyBatchMessages || bytes+t.Size > bodyBatchBytes) {
+			out = append(out, cur)
+			cur, bytes = nil, 0
+		}
+		cur = append(cur, t)
+		bytes += t.Size
+	}
+	if len(cur) > 0 {
+		out = append(out, cur)
+	}
+	return out
 }
 
 func (w *Worker) failedBodies() map[int64]bool {
