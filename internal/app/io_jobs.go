@@ -263,7 +263,7 @@ func (a *App) listCheckpoints() []ioCheckpoint {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		b, err := os.ReadFile(filepath.Join(dir, e.Name())) // #nosec G304 -- file in TuxMail's own checkpoint directory
 		if err != nil {
 			continue
 		}
@@ -308,7 +308,7 @@ func (a *App) SaveIOUpload(ctx context.Context, name string, r io.Reader) (IOUpl
 	if err := os.MkdirAll(d, 0o700); err != nil {
 		return IOUpload{}, err
 	}
-	f, err := os.Create(filepath.Join(d, name))
+	f, err := os.Create(filepath.Join(d, name)) // #nosec G304 -- name reduced to a safe base name inside a fresh upload directory
 	if err != nil {
 		return IOUpload{}, err
 	}
@@ -459,7 +459,7 @@ func (a *App) importRoot(src IOSource, path string) string {
 }
 
 func isZip(p string) bool {
-	f, err := os.Open(p)
+	f, err := os.Open(p) // #nosec G304 -- path from resolveSource: a validated upload token or the desktop user's own file
 	if err != nil {
 		return false
 	}
@@ -504,7 +504,7 @@ func unzip(src, dst string) error {
 		if err != nil {
 			return ie.Corrupt("zip: %v", err)
 		}
-		out, err := os.OpenFile(p, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+		out, err := os.OpenFile(p, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600) // #nosec G304 -- zip entry path was checked with IsLocal and joined to the target directory above
 		if err != nil {
 			_ = rc.Close()
 			return err

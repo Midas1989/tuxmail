@@ -34,7 +34,7 @@ func main() {
 }
 
 func run(out, dir string, t time.Time) error {
-	f, err := os.Create(out)
+	f, err := os.Create(out) // #nosec G304 -- build tool; path from its own command line
 	if err != nil {
 		return err
 	}
@@ -46,7 +46,7 @@ func run(out, dir string, t time.Time) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	data, err := os.ReadFile(out)
+	data, err := os.ReadFile(out) // #nosec G304 -- build tool; path from its own command line
 	if err != nil {
 		return err
 	}

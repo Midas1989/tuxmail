@@ -287,7 +287,7 @@ const (
 )
 
 func (s *Server) setCookie(w http.ResponseWriter, name, value string, maxAge time.Duration, httpOnly bool, same http.SameSite) {
-	c := &http.Cookie{
+	c := &http.Cookie{ // #nosec G124 -- Secure follows the configuration (off only for plain-HTTP loopback use), HttpOnly is chosen by the caller, SameSite is always set
 		Name: s.cookieName(name), Value: value, Path: "/", HttpOnly: httpOnly,
 		Secure: s.cfg.SecureCookies(), SameSite: same,
 	}

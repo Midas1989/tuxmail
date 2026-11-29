@@ -110,8 +110,8 @@ func (r *Registry) load(code, lang string) (*Dictionary, error) {
 			}
 		}
 		for _, n := range names {
-			aff, err1 := os.Open(filepath.Join(r.Dir, n+".aff"))
-			dic, err2 := os.Open(filepath.Join(r.Dir, n+".dic"))
+			aff, err1 := os.Open(filepath.Join(r.Dir, n+".aff")) // #nosec G304 -- path from the operator's configuration or TuxMail's own data directory
+			dic, err2 := os.Open(filepath.Join(r.Dir, n+".dic")) // #nosec G304 -- path from the operator's configuration or TuxMail's own data directory
 			if err1 == nil && err2 == nil {
 				d, err := Load(code, aff, dic)
 				_ = aff.Close()

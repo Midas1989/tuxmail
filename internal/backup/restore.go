@@ -69,7 +69,7 @@ type Source struct {
 
 // FileSource opens a local archive file.
 func FileSource(p string) Source {
-	return Source{Name: filepath.Base(p), Open: func() (io.ReadCloser, error) { return os.Open(p) }}
+	return Source{Name: filepath.Base(p), Open: func() (io.ReadCloser, error) { return os.Open(p) }} // #nosec G304 -- backup file chosen by the user
 }
 
 // Extract unpacks and verifies an archive and, for incremental archives,
@@ -337,7 +337,7 @@ func writeEntry(dst string, ar *reader, size, entryMax int64, l *extractLimits) 
 	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	f, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600) // #nosec G304 -- entry name was checked with IsLocal and is joined to the temporary extraction directory
 	if err != nil {
 		return err
 	}
@@ -538,12 +538,12 @@ func moveFile(src, dst string) error {
 	if err := os.Rename(src, dst); err == nil {
 		return nil
 	}
-	in, err := os.Open(src)
+	in, err := os.Open(src) // #nosec G304 -- paths inside TuxMail's own temporary and data directories
 	if err != nil {
 		return err
 	}
 	defer in.Close()
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 -- paths inside TuxMail's own temporary and data directories
 	if err != nil {
 		return err
 	}

@@ -156,7 +156,7 @@ func writeEntry(ctx context.Context, f *zip.File, dst string, buf []byte, progre
 		return err
 	}
 	defer rc.Close()
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755) // #nosec G302 -- program file must be executable; Windows ignores mode bits
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755) // #nosec G302,G304 -- program file must be executable; Windows ignores mode bits; installer file below the installation directory chosen by the user
 	if err != nil {
 		return err
 	}
@@ -222,7 +222,7 @@ func CleanupOld(dir string) {
 			return filepath.SkipDir // never touch user data
 		}
 		if !d.IsDir() && (strings.HasSuffix(d.Name(), oldSuffix) || strings.HasSuffix(d.Name(), newSuffix)) {
-			_ = os.Remove(p)
+			_ = os.Remove(p) // #nosec G122 -- only removes leftover *.tuxmail-old/-new files in the installation directory chosen by the user
 		}
 		return nil
 	})
@@ -241,7 +241,7 @@ type Record struct {
 
 // ReadRecord reads the install record of dir.
 func ReadRecord(dir string) (*Record, error) {
-	b, err := os.ReadFile(filepath.Join(dir, RecordFile))
+	b, err := os.ReadFile(filepath.Join(dir, RecordFile)) // #nosec G304 -- install record in the installation directory chosen by the user
 	if err != nil {
 		return nil, err
 	}

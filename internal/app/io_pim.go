@@ -235,7 +235,7 @@ func (c *storeContacts) exportCards(ctx context.Context, ids []int64) ([]vcard.C
 }
 
 func (a *App) importPIM(ctx context.Context, j *ioJob, path string, req ImportRequest) error {
-	f, err := os.Open(path)
+	f, err := os.Open(path) // #nosec G304 -- path from resolveSource: a validated upload token or the desktop user's own file
 	if err != nil {
 		return err
 	}
@@ -407,7 +407,7 @@ func (a *App) InspectImport(ctx context.Context, src IOSource) (ImportPreview, e
 	}
 	defer cleanup()
 	p := ImportPreview{Format: src.Format}
-	open := func() (*os.File, error) { return os.Open(path) }
+	open := func() (*os.File, error) { return os.Open(path) } // #nosec G304 -- path from resolveSource: a validated upload token or the desktop user's own file
 	switch src.Format {
 	case "csv":
 		f, err := open()
@@ -547,7 +547,7 @@ func (z *zipWriter) AddDir(dir string) error {
 		if err != nil {
 			return err
 		}
-		// #nosec G122 -- walks a temporary export directory written by TuxMail itself
+		// #nosec G122,G304 -- walks a temporary export directory written by TuxMail itself; walks a temporary export directory written by TuxMail itself
 		b, err := os.ReadFile(p)
 		if err != nil {
 			return err

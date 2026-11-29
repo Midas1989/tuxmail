@@ -253,7 +253,7 @@ func Create(ctx context.Context, w io.Writer, opts Options) (*Manifest, error) {
 }
 
 func copyFileInto(aw *writer, name, path string, mod time.Time) error {
-	f, err := os.Open(path)
+	f, err := os.Open(path) // #nosec G304 -- file in TuxMail's own data or backup directory
 	if err != nil {
 		return err
 	}
@@ -266,7 +266,7 @@ func copyFileInto(aw *writer, name, path string, mod time.Time) error {
 }
 
 func fileSum(p string) (string, int64, error) {
-	f, err := os.Open(p)
+	f, err := os.Open(p) // #nosec G304 -- file in TuxMail's own data or backup directory
 	if err != nil {
 		return "", 0, err
 	}

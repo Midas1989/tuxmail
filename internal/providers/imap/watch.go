@@ -107,7 +107,7 @@ func (w *watcher) run(ctx context.Context, c *imapclient.Client, ac *activityCon
 		w.p.log.Info("imap: watch connection lost", "folder", w.folder, "err", err)
 		for {
 			// full jitter in [backoff/2, backoff)
-			d := backoff/2 + time.Duration(rand.Int64N(int64(backoff/2)+1))
+			d := backoff/2 + time.Duration(rand.Int64N(int64(backoff/2)+1)) // #nosec G404 -- random jitter for wait times, not security relevant
 			t := time.NewTimer(d)
 			select {
 			case <-ctx.Done():

@@ -94,7 +94,7 @@ func (a *App) renderArchivePDF(ctx context.Context, raw []byte, req PDFRenderReq
 			if body := printFragment(pm, 0, 0); body != "" {
 				html, _ := pdf.PrintHTML(pdf.PrintView{Title: pm.Header.Subject, Lang: lang, Offline: true, Mails: []pdf.PrintMail{{From: from,
 					To: addrString(pm.Header.To), Cc: addrString(pm.Header.Cc), Date: pm.Header.Date, Subject: pm.Header.Subject,
-					Attachments: attNames, HTML: template.HTML(body)}}})
+					Attachments: attNames, HTML: template.HTML(body)}}}) // #nosec G203 -- body is sanitised mail HTML (printFragment), rendered offline for the PDF without scripts
 				var out []byte
 				var err error
 				if gotenberg != "" {
@@ -239,7 +239,7 @@ func (a *App) PrintView(ctx context.Context, in PrintInput) (string, error) {
 		}
 		if in.Layout != "chat" {
 			if body := printFragment(pm, m.ID, len(v.Mails)); body != "" {
-				pmail.HTML = template.HTML(body) // sanitized, style sheet scoped to this mail
+				pmail.HTML = template.HTML(body) // #nosec G203 -- body is sanitised mail HTML (printFragment, style sheet scoped to this mail), rendered offline for the PDF without scripts
 			}
 		}
 		v.Mails = append(v.Mails, pmail)

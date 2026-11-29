@@ -54,7 +54,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	// the mode) with 0644 minus umask; the database holds all mail and
 	// wrapped keys, so it is created owner-only (AUDIT-C).
 	if path != "" && !strings.HasPrefix(path, ":memory:") && !strings.HasPrefix(path, "file:") {
-		if f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600); err == nil {
+		if f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600); err == nil { // #nosec G304 -- path from the operator's configuration or TuxMail's own data directory
 			_ = f.Close()
 		}
 	}

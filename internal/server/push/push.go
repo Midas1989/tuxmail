@@ -83,7 +83,7 @@ type Keys struct {
 // start (file mode 0600). Changing the keys invalidates all subscriptions.
 func LoadOrCreateKeys(path string) (Keys, error) {
 	var k Keys
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- path from the operator's configuration or TuxMail's own data directory
 	if err == nil {
 		if err := json.Unmarshal(data, &k); err != nil || k.PublicKey == "" || k.PrivateKey == "" {
 			return Keys{}, fmt.Errorf("push: malformed VAPID key file %s", path)
@@ -97,8 +97,8 @@ func LoadOrCreateKeys(path string) (Keys, error) {
 	if err != nil {
 		return Keys{}, err
 	}
-	data, _ = json.MarshalIndent(k, "", "  ")
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	data, _ = json.MarshalIndent(k, "", "  ")                             // #nosec G117 -- VAPID private key is stored on purpose, file is created with 0600
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) // #nosec G304 -- path from the operator's configuration or TuxMail's own data directory
 	if err != nil {
 		return Keys{}, fmt.Errorf("push: create VAPID keys: %w", err)
 	}

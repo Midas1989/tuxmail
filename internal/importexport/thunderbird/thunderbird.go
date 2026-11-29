@@ -158,7 +158,7 @@ type ProfileEntry struct {
 
 // ParseProfilesIni reads profiles.ini.
 func ParseProfilesIni(path string) ([]ProfileEntry, error) {
-	f, err := os.Open(path)
+	f, err := os.Open(path) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 	if err != nil {
 		return nil, err
 	}
@@ -348,7 +348,7 @@ func Read(ctx context.Context, dir string, opts Options) (*Profile, error) {
 		return nil, ie.Corrupt("profile %s is outside the imported directory", filepath.Base(dir))
 	}
 	allowed := func(p string) bool { return opts.Root == "" || within(opts.Root, p) }
-	f, err := os.Open(filepath.Join(dir, "prefs.js"))
+	f, err := os.Open(filepath.Join(dir, "prefs.js")) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 	if err != nil {
 		return nil, err
 	}
@@ -400,7 +400,7 @@ func Read(ctx context.Context, dir string, opts Options) (*Profile, error) {
 			sig := prefs[ib+"htmlSigText"]
 			if prefs[ib+"attach_signature"] == "true" {
 				if p := prefs.path(dir, ib+"sig_file"); p != "" && allowed(p) {
-					if b, err := os.ReadFile(p); err == nil {
+					if b, err := os.ReadFile(p); err == nil { // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 						sig = string(b)
 					}
 				}
@@ -517,7 +517,7 @@ func ReadAddressBook(ctx context.Context, path string) (AddressBook, error) {
 		return AddressBook{}, err
 	}
 	defer os.Remove(tmp.Name())
-	src, err := os.Open(path)
+	src, err := os.Open(path) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 	if err != nil {
 		_ = tmp.Close()
 		return AddressBook{}, err
@@ -699,7 +699,7 @@ func tbsyncHints(dir string, prefs Prefs) []string {
 	files, _ := filepath.Glob(filepath.Join(dir, "TbSync", "*.json"))
 	sort.Strings(files)
 	for _, f := range files {
-		b, err := os.ReadFile(f)
+		b, err := os.ReadFile(f) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 		if err != nil {
 			continue
 		}

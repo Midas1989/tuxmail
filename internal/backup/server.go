@@ -181,7 +181,7 @@ func RestoreServer(ctx context.Context, src Source, passphrase, dataDir string) 
 		if err := writeEntry(dst, ar, h.Size, MaxServerRestoreBytes, lim); err != nil {
 			return nil, err
 		}
-		f, err := os.Open(dst)
+		f, err := os.Open(dst) // #nosec G304 -- file just extracted into the temporary directory
 		if err != nil {
 			return nil, err
 		}

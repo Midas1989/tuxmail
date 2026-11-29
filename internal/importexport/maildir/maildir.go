@@ -214,7 +214,7 @@ func (s *Source) Walk(ctx context.Context, fn func(ie.Message) error) error {
 }
 
 func readLimited(p string) ([]byte, error) {
-	f, err := os.Open(p)
+	f, err := os.Open(p) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 	if err != nil {
 		return nil, err
 	}

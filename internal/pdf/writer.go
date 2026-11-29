@@ -5,7 +5,7 @@ package pdf
 import (
 	"bytes"
 	"compress/zlib"
-	"crypto/md5"
+	"crypto/md5" // #nosec G501 -- MD5 only forms the document /ID of the PDF, no security function
 	"encoding/hex"
 	"fmt"
 	"sort"
@@ -365,7 +365,7 @@ func (d *document) finish(meta Meta, files []EmbeddedFile) []byte {
 	for _, o := range offsets {
 		fmt.Fprintf(&out, "%010d 00000 n \n", o)
 	}
-	sum := md5.Sum(out.Bytes())
+	sum := md5.Sum(out.Bytes()) // #nosec G401 -- MD5 only forms the document /ID of the PDF, no security function
 	id := strings.ToUpper(hex.EncodeToString(sum[:]))
 	fmt.Fprintf(&out, "trailer\n<< /Size %d /Root %d 0 R /Info %d 0 R /ID [<%s> <%s>] >>\nstartxref\n%d\n%%%%EOF\n",
 		len(d.objs)+1, root, infoN, id, id, xref)

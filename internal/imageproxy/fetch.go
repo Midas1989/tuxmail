@@ -152,13 +152,13 @@ func (f *Fetcher) Fetch(ctx context.Context, raw string) (Image, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil) // #nosec G704 -- URL was validated by netguard (post-DNS address check in the dialer)
 	if err != nil {
 		return Image{}, ErrBadURL
 	}
 	req.Header.Set("Accept", "image/avif,image/webp,image/png,image/jpeg,image/gif,image/*;q=0.8")
 	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; TuxMail image proxy)")
-	resp, err := f.httpClient().Do(req)
+	resp, err := f.httpClient().Do(req) // #nosec G704 -- URL was validated by netguard (post-DNS address check in the dialer)
 	if err != nil {
 		return Image{}, err
 	}

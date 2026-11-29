@@ -239,7 +239,7 @@ func (c *cli) unlockVault(ctx context.Context, a *app.App, file string) error {
 	if err != nil || !st.Locked || !st.Initialized {
 		return err
 	}
-	b, err := os.ReadFile(file)
+	b, err := os.ReadFile(file) // #nosec G304,G703 -- CLI; path given by the user on their own command line
 	if err != nil {
 		return err
 	}

@@ -117,7 +117,7 @@ func CreateVault(path string, password []byte, params KDFParams) (*Vault, error)
 // OpenVault opens an existing vault file in the locked state. Only the header
 // is validated; call Unlock with the master password before use.
 func OpenVault(path string) (*Vault, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- path from the operator's configuration or TuxMail's own data directory
 	if err != nil {
 		return nil, fmt.Errorf("secrets: open vault: %w", err)
 	}
@@ -335,7 +335,7 @@ func writeFileAtomic(path string, data []byte) error {
 	}
 	ok = true
 	// Persist the rename; not supported on every platform, hence best effort.
-	if d, err := os.Open(dir); err == nil {
+	if d, err := os.Open(dir); err == nil { // #nosec G304 -- path from the operator's configuration or TuxMail's own data directory
 		_ = d.Sync()
 		_ = d.Close()
 	}

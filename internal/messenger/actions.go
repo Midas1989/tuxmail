@@ -412,7 +412,7 @@ func (s *Service) Media(ctx context.Context, chatMessageID int64) (MediaContent,
 		Ref: ref, Path: path}, &res); err != nil {
 		return out, err
 	}
-	f, err := os.Open(path)
+	f, err := os.Open(path) // #nosec G304 -- random file name in the plugin's own inbox directory
 	if err != nil {
 		return out, err
 	}

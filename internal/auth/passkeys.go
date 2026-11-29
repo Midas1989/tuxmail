@@ -191,6 +191,7 @@ type passkeyRow struct {
 	lastUsedAt                           time.Time
 }
 
+// #nosec G101 -- SQL column list, not a credential
 const passkeyCols = `id, user_id, credential_id, public_key, rp_id, attestation_type, attestation_format, aaguid, sign_count,
 	backup_eligible, backup_state, user_verified, transports, name, created_at, last_used_at`
 

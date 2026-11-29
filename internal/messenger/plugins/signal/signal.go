@@ -97,7 +97,7 @@ func (p *Plugin) Init(_ context.Context, env *sdk.Env) error {
 	}
 	for _, d := range dirs {
 		var meta accountMeta
-		b, err := os.ReadFile(filepath.Join(env.DataDir, d, "account.json"))
+		b, err := os.ReadFile(filepath.Join(env.DataDir, d, "account.json")) // #nosec G304 -- file in the plugin's own data directory
 		if err != nil || json.Unmarshal(b, &meta) != nil || meta.Number == "" {
 			continue
 		}
@@ -731,7 +731,7 @@ func (p *Plugin) DownloadMedia(_ context.Context, req wire.MediaRequest) (wire.M
 		return wire.MediaResult{}, wire.Errorf(wire.CodeInvalid, "invalid attachment id")
 	}
 	src := filepath.Join(s.dir, "signal-cli", "attachments", req.Ref)
-	in, err := os.Open(src)
+	in, err := os.Open(src) // #nosec G304 -- Ref is checked above to be a plain file name
 	if err != nil {
 		return wire.MediaResult{}, wire.Errorf(wire.CodeNotFound, "attachment %s not found", req.Ref)
 	}

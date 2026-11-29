@@ -10,7 +10,7 @@ package davtest
 import (
 	"bytes"
 	"context"
-	"crypto/sha1"
+	"crypto/sha1" // #nosec G505 -- SHA-1 only forms an ETag in the WebDAV test server
 	"encoding/hex"
 	"fmt"
 	"io"
@@ -59,7 +59,7 @@ type Store struct {
 func newStore() *Store { return &Store{objects: map[string]*object{}, Requests: map[string]int{}} }
 
 func etagOf(b []byte) string {
-	h := sha1.Sum(b)
+	h := sha1.Sum(b) // #nosec G401 -- SHA-1 only forms an ETag in the WebDAV test server
 	return hex.EncodeToString(h[:8])
 }
 

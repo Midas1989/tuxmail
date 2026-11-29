@@ -610,7 +610,7 @@ func (s *Service) RewrapSecrets(ctx context.Context) (*RewrapReport, error) {
 				last = id
 				err := s.rewrapValue(ctx, ring, col.column+":"+strconv.FormatInt(id, 10), vals[i], col.context(id), col.legacy(id),
 					func(c context.Context, next, old []byte) (int64, error) {
-						res, err := s.db.ExecContext(c, `UPDATE `+col.table+` SET `+col.column+` = ? WHERE id = ? AND `+col.column+` = ?`, next, id, old)
+						res, err := s.db.ExecContext(c, `UPDATE `+col.table+` SET `+col.column+` = ? WHERE id = ? AND `+col.column+` = ?`, next, id, old) // #nosec G202 -- table and column names come from the fixed secretColumns list; values are bound
 						if err != nil {
 							return 0, err
 						}
@@ -692,6 +692,7 @@ func (s *Service) RewrapSecrets(ctx context.Context) (*RewrapReport, error) {
 }
 
 func (s *Service) readSecretBatch(ctx context.Context, col secretColumn, after int64) ([]int64, [][]byte, error) {
+	// #nosec G202 -- table and column names come from the fixed secretColumns list; values are bound
 	rows, err := s.db.QueryContext(ctx, `SELECT id, `+col.column+` FROM `+col.table+` WHERE id > ? AND `+col.rowFilter()+`
 		ORDER BY id LIMIT ?`, after, rewrapBatch)
 	if err != nil {
@@ -726,7 +727,7 @@ func (s *Service) RetireKey(ctx context.Context, kid string) error {
 		}
 		q := `SELECT key_enc FROM server_keys`
 		for _, c := range secretColumns {
-			q += ` UNION ALL SELECT ` + c.column + ` FROM ` + c.table + ` WHERE ` + c.rowFilter()
+			q += ` UNION ALL SELECT ` + c.column + ` FROM ` + c.table + ` WHERE ` + c.rowFilter() // #nosec G202 -- table and column names come from the fixed secretColumns list; values are bound
 		}
 		rows, err := tx.QueryContext(ctx, q)
 		if err != nil {

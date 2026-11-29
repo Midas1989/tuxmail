@@ -22,7 +22,7 @@ var ErrNoChromium = errors.New("pdf: no Chromium/Chrome/Edge found (set TUXMAIL_
 // msedge from PATH and the usual install locations.
 func FindChromium() (string, error) {
 	if p := os.Getenv("TUXMAIL_CHROMIUM_PATH"); p != "" {
-		if _, err := os.Stat(p); err == nil {
+		if _, err := os.Stat(p); err == nil { // #nosec G703 -- browser path configured by the operator (TUXMAIL_CHROMIUM_PATH), only checked for existence
 			return p, nil
 		}
 		return "", fmt.Errorf("pdf: TUXMAIL_CHROMIUM_PATH %q not found", p)
@@ -48,7 +48,7 @@ func FindChromium() (string, error) {
 		cands = []string{"/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome", "/snap/bin/chromium", "/usr/bin/microsoft-edge"}
 	}
 	for _, c := range cands {
-		if _, err := os.Stat(c); err == nil {
+		if _, err := os.Stat(c); err == nil { // #nosec G703 -- fixed list of well-known browser paths
 			return c, nil
 		}
 	}
@@ -77,13 +77,13 @@ func HTMLToPDF(ctx context.Context, browser string, html []byte) ([]byte, error)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, browser, chromiumArgs(dir, out, in, noSandbox())...)
+	cmd := exec.CommandContext(ctx, browser, chromiumArgs(dir, out, in, noSandbox())...) // #nosec G204 -- browser from TUXMAIL_CHROMIUM_PATH or a fixed search list; arguments are passed without a shell
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
 		return nil, fmt.Errorf("pdf: %s: %v: %s", filepath.Base(browser), err, lastLine(stderr.String()))
 	}
-	data, err := os.ReadFile(out)
+	data, err := os.ReadFile(out) // #nosec G304 -- PDF the browser just wrote into our own temporary directory
 	if err != nil || !bytes.HasPrefix(data, []byte("%PDF")) {
 		return nil, fmt.Errorf("pdf: browser produced no PDF: %s", lastLine(stderr.String()))
 	}

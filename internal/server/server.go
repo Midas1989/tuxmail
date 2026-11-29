@@ -134,7 +134,7 @@ func New(cfg *config.Config, svc *auth.Service, opts Options) (*Server, error) {
 		trusted: trusted, mailData: opts.MailData, locales: opts.Locales, appOptions: opts.AppOptions,
 	}
 	if tf := cfg.Monitoring.TokenFile; tf != "" {
-		raw, err := os.ReadFile(tf)
+		raw, err := os.ReadFile(tf) // #nosec G304 -- token file configured by the operator
 		if err != nil {
 			return nil, fmt.Errorf("monitoring.token_file: %w", err)
 		}

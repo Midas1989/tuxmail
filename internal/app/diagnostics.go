@@ -196,7 +196,7 @@ func (a *App) ExportDiagnostics(ctx context.Context) (DiagnosticsArchive, error)
 }
 
 func addLog(zw *zip.Writer, path string, now time.Time) error {
-	f, err := os.Open(path)
+	f, err := os.Open(path) // #nosec G304 -- TuxMail's own log file
 	if err != nil {
 		return err
 	}

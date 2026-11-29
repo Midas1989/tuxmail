@@ -137,7 +137,7 @@ func (p *appPool) openApp(ctx context.Context, userID int64) (*appEntry, error) 
 		return nil, err
 	}
 	a.Start()
-	go p.s.watchUserApp(userID, a) // push_notify.go
+	go p.s.watchUserApp(userID, a) // #nosec G118 -- push_notify.go; per-user app outlives the request that opened it and has its own lifecycle
 	return &appEntry{app: a, st: st}, nil
 }
 

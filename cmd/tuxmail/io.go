@@ -402,7 +402,7 @@ func (c *cli) exportCmd(ctx context.Context, args []string) error {
 func (c *cli) readPassphrase(file string, stdin bool) (string, error) {
 	switch {
 	case file != "":
-		b, err := os.ReadFile(file)
+		b, err := os.ReadFile(file) // #nosec G304 -- CLI; path given by the user on their own command line
 		if err != nil {
 			return "", err
 		}
@@ -497,7 +497,7 @@ func (c *cli) backupCmd(ctx context.Context, args []string) error {
 			path = filepath.Join(path, name)
 		}
 		tmp := path + ".partial"
-		f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+		f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 -- CLI; path given by the user on their own command line
 		if err != nil {
 			return err
 		}

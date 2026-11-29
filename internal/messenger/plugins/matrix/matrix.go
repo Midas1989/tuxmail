@@ -111,7 +111,7 @@ func (p *Plugin) Init(_ context.Context, env *sdk.Env) error {
 	for _, d := range dirs {
 		dir := filepath.Join(env.DataDir, d)
 		var sf sessionFile
-		b, err := os.ReadFile(filepath.Join(dir, "session.json"))
+		b, err := os.ReadFile(filepath.Join(dir, "session.json")) // #nosec G304 -- file in the plugin's own data directory
 		if err != nil || json.Unmarshal(b, &sf) != nil || sf.AccessToken == "" {
 			continue
 		}
@@ -227,7 +227,7 @@ func (p *Plugin) Pair(ctx context.Context, req wire.PairRequest, pr *sdk.Pairing
 		return wire.Account{}, err
 	}
 	sf := sessionFile{Homeserver: hs, UserID: resp.UserID, DeviceID: resp.DeviceID, AccessToken: resp.AccessToken}
-	b, _ := json.Marshal(sf)
+	b, _ := json.Marshal(sf) // #nosec G117 -- session file of the plugin, written with 0600 in its own data directory; needed to sign in again
 	if err := os.WriteFile(filepath.Join(dir, "session.json"), b, 0o600); err != nil {
 		return wire.Account{}, err
 	}

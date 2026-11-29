@@ -119,7 +119,7 @@ func (s *Store) Open(hash string) (io.ReadCloser, error) {
 	if err != nil {
 		return nil, err
 	}
-	f, err := os.Open(p)
+	f, err := os.Open(p) // #nosec G304 -- path from the operator's configuration or TuxMail's own data directory
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("%w: %s", ErrNotFound, hash)
 	}

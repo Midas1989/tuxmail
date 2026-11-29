@@ -67,7 +67,7 @@ func resolveDataDir(flagDir string, forcePortable bool, exe string) (dataLocatio
 }
 
 func exists(p string) bool {
-	_, err := os.Stat(p)
+	_, err := os.Stat(p) // #nosec G703 -- CLI; path given by the user on their own command line
 	return err == nil
 }
 

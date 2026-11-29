@@ -187,7 +187,7 @@ func (in *Installer) download(ctx context.Context, d Download, out string, step,
 	if resp.ContentLength > maxDownload {
 		return fmt.Errorf("signal-cli: download %s too large (%d bytes)", d.Name, resp.ContentLength)
 	}
-	f, err := os.OpenFile(out, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	f, err := os.OpenFile(out, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 -- file in the installer's own work or cache directory
 	if err != nil {
 		return err
 	}
@@ -235,7 +235,7 @@ func (in *Installer) download(ctx context.Context, d Download, out string, step,
 }
 
 func fileSHA256(p string) (string, error) {
-	f, err := os.Open(p)
+	f, err := os.Open(p) // #nosec G304 -- file in the installer's own work or cache directory
 	if err != nil {
 		return "", err
 	}
@@ -248,13 +248,13 @@ func fileSHA256(p string) (string, error) {
 }
 
 func copyFile(src, dst string) error {
-	in, err := os.Open(src)
+	in, err := os.Open(src) // #nosec G304 -- file in the installer's own work or cache directory
 	if err != nil {
 		return err
 	}
 	defer in.Close()
 	tmp := dst + ".part"
-	out, err := os.Create(tmp)
+	out, err := os.Create(tmp) // #nosec G304 -- file in the installer's own work or cache directory
 	if err != nil {
 		return err
 	}
@@ -377,7 +377,7 @@ func noSymlinkBelow(root, dst string) error {
 type tarFilter func(name string, h *tar.Header) (string, bool)
 
 func untar(file, target string, strip int, filter tarFilter) error {
-	f, err := os.Open(file)
+	f, err := os.Open(file) // #nosec G304 -- file in the installer's own work or cache directory
 	if err != nil {
 		return err
 	}
@@ -505,7 +505,7 @@ func writeFile(dst string, r io.Reader, mode os.FileMode, size int64) error {
 		return err
 	}
 	_ = os.Remove(dst)
-	f, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode|0o600)
+	f, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode|0o600) // #nosec G304 -- file in the installer's own work or cache directory
 	if err != nil {
 		return err
 	}

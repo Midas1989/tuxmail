@@ -94,7 +94,7 @@ func (a *App) readLocale(code string) (map[string]any, bool, error) {
 		}
 	}
 	if a.opts.LocaleDir != "" {
-		if b, err := os.ReadFile(filepath.Join(a.opts.LocaleDir, code+".json")); err == nil {
+		if b, err := os.ReadFile(filepath.Join(a.opts.LocaleDir, code+".json")); err == nil { // #nosec G304 -- code is checked against localeCode, directory comes from the configuration
 			var over map[string]any
 			if err := json.Unmarshal(b, &over); err != nil {
 				return nil, false, invalid("locale override %s.json is not valid JSON: %v", code, err)

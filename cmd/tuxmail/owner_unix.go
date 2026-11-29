@@ -11,7 +11,7 @@ import (
 
 // dataOwner returns the owner of a directory; false if it cannot be told.
 func dataOwner(dir string) (int, bool) {
-	fi, err := os.Stat(dir)
+	fi, err := os.Stat(dir) // #nosec G703 -- CLI; path given by the user on their own command line
 	if err != nil {
 		return 0, false
 	}

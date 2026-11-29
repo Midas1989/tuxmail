@@ -129,6 +129,7 @@ func (s *Server) handleSecretOpen(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// #nosec G101 -- HTML text of the page, not a credential
 const secretBody = `<h1 data-k="title">Secret message</h1>
 <div id="intro"><p data-k="intro">Someone sent you a secret with a one-time link. Showing it uses up a view: it may not be possible to open it again afterwards.</p>
 <button type="button" id="show" data-k="show">Show secret</button></div>

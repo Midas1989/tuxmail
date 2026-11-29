@@ -88,7 +88,7 @@ func (t LocalTarget) Get(_ context.Context, name string) (io.ReadCloser, error) 
 	if err := validName(name); err != nil {
 		return nil, err
 	}
-	return os.Open(filepath.Join(t.Dir, name))
+	return os.Open(filepath.Join(t.Dir, name)) // #nosec G304 -- name checked by validName, joined to the configured target directory
 }
 
 // List implements Target.

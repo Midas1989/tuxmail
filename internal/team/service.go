@@ -280,10 +280,11 @@ func (s *Service) SetGrant(ctx context.Context, a Actor, mailboxID, userID, grou
 	}
 	before, _ := s.memberIDs(ctx, mailboxID)
 	if role == RoleNone {
-		if _, err := s.db.ExecContext(ctx, `DELETE FROM team_grants WHERE mailbox_id = ? AND `+col+` = ?`, mailboxID, id); err != nil {
+		if _, err := s.db.ExecContext(ctx, `DELETE FROM team_grants WHERE mailbox_id = ? AND `+col+` = ?`, mailboxID, id); err != nil { // #nosec G202 -- only fixed column names and generated ? placeholders are concatenated; values are bound
 			return err
 		}
 	} else {
+		// #nosec G202 -- only fixed column names and generated ? placeholders are concatenated; values are bound
 		_, err := s.db.ExecContext(ctx, `INSERT INTO team_grants(mailbox_id, `+col+`, role, created_at) VALUES (?,?,?,?)
 			ON CONFLICT DO UPDATE SET role = excluded.role`, mailboxID, id, string(role), s.unix())
 		if err != nil {
@@ -372,7 +373,7 @@ func (s *Service) userRoles(ctx context.Context, userID int64) (map[int64]Role, 
 	q := `SELECT mailbox_id, role FROM team_grants WHERE user_id = ?`
 	args := []any{userID}
 	if len(groups) > 0 {
-		q += ` OR group_id IN (` + strings.TrimSuffix(strings.Repeat("?,", len(groups)), ",") + `)`
+		q += ` OR group_id IN (` + strings.TrimSuffix(strings.Repeat("?,", len(groups)), ",") + `)` // #nosec G202 -- only fixed column names and generated ? placeholders are concatenated; values are bound
 		for _, g := range groups {
 			args = append(args, g)
 		}

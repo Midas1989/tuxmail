@@ -172,7 +172,7 @@ const (
 // Load reads the file at path (which must exist), applies defaults and
 // environment overrides and validates the result.
 func Load(path string) (*Config, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- path from the operator's configuration or TuxMail's own data directory
 	if err != nil {
 		return nil, fmt.Errorf("config: %w", err)
 	}

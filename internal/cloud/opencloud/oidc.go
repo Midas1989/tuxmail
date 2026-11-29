@@ -27,7 +27,7 @@ import (
 const (
 	OpenCloudDesktopClientID = "OpenCloudDesktop"
 	OCISDesktopClientID      = "xdXOt13JKxym1B1QcEncf2XDkLAexMBFwiT9j6EfhhHFJhs2KM9jbjTmf8JBXE69"
-	OCISDesktopClientSecret  = "UBntmLjC2yYCeHwsyj73Uwo9TAaecAetRwMw0xYcvNL9yRdLSUi0hUAHfvCHFeFh"
+	OCISDesktopClientSecret  = "UBntmLjC2yYCeHwsyj73Uwo9TAaecAetRwMw0xYcvNL9yRdLSUi0hUAHfvCHFeFh" // #nosec G101 -- public OCIS desktop client credentials, identical for every installation and published upstream
 )
 
 // DefaultScopes are requested at login (offline_access for a refresh token).

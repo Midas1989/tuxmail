@@ -40,7 +40,7 @@ func Open(p string) (*Source, error) {
 	if st.IsDir() {
 		return &Source{path: p, kind: "dir"}, nil
 	}
-	f, err := os.Open(p)
+	f, err := os.Open(p) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +173,7 @@ func splitFolder(rel string) []string {
 }
 
 func readLimited(p string) ([]byte, error) {
-	f, err := os.Open(p)
+	f, err := os.Open(p) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 	if err != nil {
 		return nil, err
 	}

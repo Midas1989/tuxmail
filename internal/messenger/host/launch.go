@@ -178,7 +178,7 @@ func (l ExecLauncher) Launch(ctx context.Context, m Manifest) (Proc, error) {
 	if m.New != nil {
 		return InProcess(m.New(), l.Logger), nil
 	}
-	cmd := exec.Command(m.Path)
+	cmd := exec.Command(m.Path) // #nosec G204 -- m.Path is the installed plugin from its manifest, no shell
 	if l.FullEnv {
 		cmd.Env = append(os.Environ(), l.Env...)
 	} else {

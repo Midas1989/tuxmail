@@ -46,7 +46,7 @@ type Source struct {
 
 // Open returns a source for a PST or OST file.
 func Open(path string) (*Source, error) {
-	f, err := os.Open(path)
+	f, err := os.Open(path) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 	if err != nil {
 		return nil, err
 	}

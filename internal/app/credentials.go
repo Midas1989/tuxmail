@@ -37,7 +37,7 @@ func errPasswordRequired(msg string) error {
 }
 
 // extraSieveSecretRef holds the password of a ManageSieve server of its own.
-const extraSieveSecretRef = "sieve_secret_ref"
+const extraSieveSecretRef = "sieve_secret_ref" // #nosec G101 -- name of a secret reference, not a secret
 
 func serverTarget(c *ServerConfig, fallbackUser string) string {
 	if c == nil {

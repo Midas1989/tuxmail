@@ -785,7 +785,7 @@ func (a *App) exportMail(ctx context.Context, j *ioJob, req ExportRequest, out s
 // file is tightened to 0600 as well (best effort; not all file systems have
 // permissions).
 func createPrivate(path string) (*os.File, error) {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600) // #nosec G304 -- export target of the desktop user's own choice, in server mode a file in TuxMail's export directory
 	if err != nil {
 		return nil, err
 	}

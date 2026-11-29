@@ -272,7 +272,7 @@ func skipFile(name string) bool {
 }
 
 func isMbox(p string) bool {
-	f, err := os.Open(p)
+	f, err := os.Open(p) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 	if err != nil {
 		return false
 	}
@@ -484,7 +484,7 @@ func (t *TreeWriter) Write(ctx context.Context, m ie.Message) error {
 		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
 			return err
 		}
-		f, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+		f, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 		if err != nil {
 			return err
 		}

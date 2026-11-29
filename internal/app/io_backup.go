@@ -196,7 +196,7 @@ func (a *App) runBackup(ctx context.Context, j *ioJob, sc backup.Scope, pass str
 }
 
 func copyPath(src, dst string) error {
-	in, err := os.Open(src)
+	in, err := os.Open(src) // #nosec G304 -- backup file chosen by the user (desktop) or TuxMail's own backup directory
 	if err != nil {
 		return err
 	}
@@ -549,7 +549,7 @@ func (a *App) runSchedule(ctx context.Context, j *ioJob, s backup.Schedule) erro
 	statePath := a.scheduleStatePath(s.ID)
 	if s.Incremental && statePath != "" {
 		var st scheduleState
-		if b, err := os.ReadFile(statePath); err == nil && json.Unmarshal(b, &st) == nil && st.Full != nil {
+		if b, err := os.ReadFile(statePath); err == nil && json.Unmarshal(b, &st) == nil && st.Full != nil { // #nosec G304 -- schedule state file in TuxMail's data directory
 			every := s.FullEvery
 			if every <= 0 {
 				every = 7

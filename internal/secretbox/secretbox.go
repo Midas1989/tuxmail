@@ -103,7 +103,7 @@ func Load(path string) (*KeyRing, error) {
 	if st.Mode().Perm()&0o077 != 0 {
 		return nil, fmt.Errorf("secretbox: key file %s must not be accessible by group or others (mode %v); run chmod 600", path, st.Mode().Perm())
 	}
-	raw, err := os.ReadFile(path)
+	raw, err := os.ReadFile(path) // #nosec G304 -- path from the operator's configuration or TuxMail's own data directory
 	if err != nil {
 		return nil, err
 	}

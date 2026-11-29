@@ -95,6 +95,7 @@ func (s *Service) Assignments(ctx context.Context, mailboxID int64, convIDs []in
 		for _, id := range chunk {
 			args = append(args, id)
 		}
+		// #nosec G202 -- only fixed column names and generated ? placeholders are concatenated; values are bound
 		rows, err := s.db.QueryContext(ctx, `SELECT `+assignmentCols+` FROM team_conversations a WHERE a.mailbox_id = ?
 			AND a.conversation_id IN (`+strings.TrimSuffix(strings.Repeat("?,", len(chunk)), ",")+`)`, args...)
 		if err != nil {
@@ -352,6 +353,7 @@ func (s *Service) ViewIDs(ctx context.Context, userID, mailboxID int64, view str
 	default:
 		return nil, false, nil
 	}
+	// #nosec G202 -- only fixed column names and generated ? placeholders are concatenated; values are bound
 	rows, err := s.db.QueryContext(ctx, `SELECT conversation_id FROM team_conversations WHERE mailbox_id = ? AND `+q+
 		` ORDER BY updated_at DESC`, args...)
 	if err != nil {
