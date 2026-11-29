@@ -217,11 +217,20 @@ func TestHeadersOnlyAccountOverrideAndPOP3(t *testing.T) {
 	if r := w.contentRule(); r.policy != BodiesAll || r.release {
 		t.Errorf("not set = %+v", r)
 	}
-	// The server (no HeadersOnlyDays) ignores the day count.
+	// The server (no HeadersOnlyDays): the account's day count limits the
+	// downloads; nothing is released or throttled.
 	m.cfg.HeadersOnlyDays = nil
 	w.acc = domain.Account{Kind: domain.KindIMAP, Extra: map[string]string{ExtraHeadersOnlyDays: "5"}}
+	if r := w.contentRule(); r.policy != BodiesRecent || r.days != 5 || r.release || r.setting {
+		t.Errorf("server 5 = %+v", r)
+	}
+	w.acc.Extra[ExtraHeadersOnlyDays] = "0"
+	if r := w.contentRule(); r.policy != BodiesAll || r.release {
+		t.Errorf("server 0 = %+v", r)
+	}
+	w.acc.Extra = nil
 	if r := w.contentRule(); r.policy != BodiesAll {
-		t.Errorf("server = %+v", r)
+		t.Errorf("server default = %+v", r)
 	}
 }
 

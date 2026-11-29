@@ -22,7 +22,8 @@ const (
 	// mail.headersOnlyOlderThanDays for the account: mails older than this
 	// many days are kept with header and preview only ("0" = all mails
 	// completely). It takes precedence over ExtraBodyPolicy and is only
-	// honoured when Config.HeadersOnlyDays is set (desktop, not the server).
+	// honoured on the desktop (Config.HeadersOnlyDays set) and, as the age
+	// limit of the downloads only, on the server.
 	ExtraHeadersOnlyDays = "headersOnlyOlderThanDays"
 	// ExtraPollMinutes overrides Config.PollInterval (whole minutes, > 0).
 	ExtraPollMinutes = "pollMinutes"
@@ -109,7 +110,19 @@ func (w *Worker) contentRule() contentRule {
 		legacy.policy = p
 	}
 	global := w.m.cfg.HeadersOnlyDays
-	if global == nil || !headersOnlyKind(w.acc.Kind) {
+	if !headersOnlyKind(w.acc.Kind) {
+		return legacy
+	}
+	if global == nil {
+		// Server: the account's own day count sets how far back bodies are
+		// downloaded (0 = all). Bodies already there are kept, nothing is
+		// released, nothing throttled: only the policy of the desktop setting.
+		if n, ok := ParseHeadersOnlyDays(w.extra(ExtraHeadersOnlyDays)); ok {
+			if n == 0 {
+				return contentRule{policy: BodiesAll}
+			}
+			return contentRule{policy: BodiesRecent, days: n}
+		}
 		return legacy
 	}
 	days := func(n int) contentRule {

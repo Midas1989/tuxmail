@@ -73,10 +73,15 @@ type AccountSettings struct {
 	// header and preview only (0 = all completely, -1 = the default from
 	// Einstellungen > Mail). Only with HeadersOnlyAvailable.
 	HeadersOnlyOlderThanDays int `json:"headersOnlyOlderThanDays"`
-	// HeadersOnlyAvailable: this core keeps the mails of the account itself
-	// and can load bodies again (desktop "Auf diesem Gerät"; not on the
-	// server, not for POP3 or local folders).
+	// HeadersOnlyAvailable: the account's bodies can be loaded again, so its
+	// own day count can be set (desktop and server; not for POP3 or local
+	// folders).
 	HeadersOnlyAvailable bool `json:"headersOnlyAvailable"`
+	// DefaultHeadersOnlyDays is what "-1" (Standard) means for the account on
+	// the server, which has no device setting: the day count of its body
+	// policy (30 = last 30 days, 0 = all completely). Not set on the desktop
+	// (there the default comes from Einstellungen > Mail).
+	DefaultHeadersOnlyDays *int `json:"defaultHeadersOnlyDays,omitempty"`
 	// PollMinutes overrides the folder poll interval (0 = default).
 	PollMinutes int `json:"pollMinutes"`
 	// IdleMode: default (inbox) | custom (IdleFolders) | off (poll only).
@@ -308,9 +313,16 @@ func (a *App) accountSettings(ctx context.Context, acc domain.Account) (AccountS
 	if p := tsync.BodyPolicy(ex(tsync.ExtraBodyPolicy)); tsync.ValidBodyPolicy(p) {
 		out.BodyPolicy = string(p)
 	}
-	out.HeadersOnlyAvailable = a.headersOnlyAvailable(acc.Kind)
+	out.HeadersOnlyAvailable = a.accountDaysAvailable(acc.Kind)
 	if n, ok := tsync.ParseHeadersOnlyDays(ex(tsync.ExtraHeadersOnlyDays)); ok && out.HeadersOnlyAvailable {
 		out.HeadersOnlyOlderThanDays = n
+	}
+	if out.HeadersOnlyAvailable && a.opts.Mode == ModeServer {
+		def := tsync.DefaultRecentBodyDays
+		if out.BodyPolicy == string(tsync.BodiesAll) {
+			def = 0
+		}
+		out.DefaultHeadersOnlyDays = &def
 	}
 	out.PollMinutes, _ = strconv.Atoi(ex(tsync.ExtraPollMinutes))
 	switch v := ex(tsync.ExtraIdleFolders); v {
@@ -617,7 +629,7 @@ func (a *App) UpdateAccount(ctx context.Context, id int64, in AccountUpdate) (Ac
 	if err != nil {
 		return AccountSettings{}, err
 	}
-	if in.HeadersOnlyOlderThanDays != nil && !a.headersOnlyAvailable(acc.Kind) {
+	if in.HeadersOnlyOlderThanDays != nil && !a.accountDaysAvailable(acc.Kind) {
 		return AccountSettings{}, invalid("keeping older mails with header only is not available for this account here")
 	}
 	next, connChanged, err := applyAccountUpdate(acc, in)

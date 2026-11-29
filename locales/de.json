@@ -1488,6 +1488,7 @@
       "headersOnly": "Ältere Mails nur mit Kopf",
       "headersOnlyMode": {
         "default": "Wie in Einstellungen › Mail ({value})",
+        "serverDefault": "Standard ({value})",
         "all": "Alle Mails vollständig",
         "days": "Nur Kopf, wenn älter als …"
       },

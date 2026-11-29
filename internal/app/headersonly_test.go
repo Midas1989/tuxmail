@@ -201,8 +201,9 @@ func TestHeadersOnlyDesktop(t *testing.T) {
 	}
 }
 
-// The server keeps every mail completely: the day count does not exist there.
-func TestHeadersOnlyNotOnServer(t *testing.T) {
+// The server has no device-wide day count, but each account can set how far
+// back its contents are downloaded (default: the last 30 days).
+func TestHeadersOnlyOnServerPerAccount(t *testing.T) {
 	f := newDesktopFixture(t, app.ModeServer, 0, nil)
 	ctx := context.Background()
 	if st := must[app.MailStorageSettings](t)(f.a.GetMailStorageSettings(ctx)); st.HeadersOnlyOlderThanDays != -1 || st.Available {
@@ -214,12 +215,14 @@ func TestHeadersOnlyNotOnServer(t *testing.T) {
 		t.Errorf("server accepted the day count: %v", err)
 	}
 	s := must[app.AccountSettings](t)(f.a.GetAccountSettings(ctx, f.acc.ID))
-	if s.HeadersOnlyAvailable {
-		t.Error("offered on the server")
+	if !s.HeadersOnlyAvailable || s.HeadersOnlyOlderThanDays != -1 || s.DefaultHeadersOnlyDays == nil || *s.DefaultHeadersOnlyDays != 30 {
+		t.Errorf("server account settings = %+v", s)
 	}
-	n := 30
-	if _, err := f.a.UpdateAccount(ctx, f.acc.ID, app.AccountUpdate{HeadersOnlyOlderThanDays: &n}); err == nil {
-		t.Error("account day count accepted on the server")
+	for _, n := range []int{365, 0, -1} {
+		s = must[app.AccountSettings](t)(f.a.UpdateAccount(ctx, f.acc.ID, app.AccountUpdate{HeadersOnlyOlderThanDays: &n}))
+		if s.HeadersOnlyOlderThanDays != n {
+			t.Errorf("set %d: got %d", n, s.HeadersOnlyOlderThanDays)
+		}
 	}
 }
 

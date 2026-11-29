@@ -2575,7 +2575,9 @@ export interface AccountSettings {
   bodyPolicy: BodyPolicy;
   /** Own day count of mail.headersOnlyOlderThanDays: -1 = as in Settings › Mail, 0 = all completely, n = header only when older than n days. */
   headersOnlyOlderThanDays?: number;
-  /** This device keeps the account's mails itself and can load contents again (desktop, not POP3/local). */
+  /** Server: what -1 (Standard) means for this account (30 = last 30 days, 0 = all); not set on the desktop. */
+  defaultHeadersOnlyDays?: number;
+  /** The account can get its own day count (contents can be loaded again: not POP3/local), desktop and server. */
   headersOnlyAvailable?: boolean;
   /** 0 = default poll interval. */
   pollMinutes: number;

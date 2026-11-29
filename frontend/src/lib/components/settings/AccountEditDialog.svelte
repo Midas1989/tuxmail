@@ -124,7 +124,9 @@
     try {
       fill(await app.api.getAccountSettings(accountId));
       if (isMail && !app.folders[accountId]) void app.reloadFolders(accountId).catch(() => undefined);
-      if (settings?.headersOnlyAvailable) {
+      if (settings?.defaultHeadersOnlyDays != null) {
+        globalHoDays = settings.defaultHeadersOnlyDays; // server: what "Standard" means for this account
+      } else if (settings?.headersOnlyAvailable) {
         void app.api.getMailStorageSettings().then(
           (g) => (globalHoDays = g.headersOnlyOlderThanDays),
           () => undefined,
@@ -266,7 +268,7 @@
   const bodyPolicies: BodyPolicy[] = ['recent', 'all', 'on_demand'];
   const hoModes = ['default', 'all', 'days'] as const;
   const hoDefaultLabel = $derived(
-    t('settings.accountEdit.headersOnlyMode.default', {
+    t(settings?.defaultHeadersOnlyDays != null ? 'settings.accountEdit.headersOnlyMode.serverDefault' : 'settings.accountEdit.headersOnlyMode.default', {
       value:
         globalHoDays == null || globalHoDays < 0
           ? t('settings.accountEdit.headersOnlyOff')

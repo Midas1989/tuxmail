@@ -148,6 +148,13 @@ func (a *App) headersOnlyAvailable(kind domain.AccountKind) bool {
 	return a.opts.Mode != ModeServer && slices.Contains(store.HeadersOnlyKinds, string(kind))
 }
 
+// accountDaysAvailable reports whether an account may get its own day count
+// for older mails kept with header only: on the desktop and on the server,
+// for accounts whose bodies can be loaded again.
+func (a *App) accountDaysAvailable(kind domain.AccountKind) bool {
+	return slices.Contains(store.HeadersOnlyKinds, string(kind))
+}
+
 // GetMailStorageSettings returns the storage settings of this device.
 func (a *App) GetMailStorageSettings(ctx context.Context) (MailStorageSettings, error) {
 	out := MailStorageSettings{HeadersOnlyOlderThanDays: a.headersOnlyDays(), Available: a.opts.Mode != ModeServer, DownloadPaused: a.downloadPaused()}

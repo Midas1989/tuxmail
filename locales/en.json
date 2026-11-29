@@ -1489,6 +1489,7 @@
       "headersOnly": "Older mails with header only",
       "headersOnlyMode": {
         "default": "As in Settings › Mail ({value})",
+        "serverDefault": "Default ({value})",
         "all": "All mails completely",
         "days": "Header only when older than …"
       },

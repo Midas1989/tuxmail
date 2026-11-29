@@ -17,6 +17,9 @@ import (
 	"github.com/Midas1989/Mailclient/internal/workflow"
 )
 
+// DefaultRecentBodyDays is the age limit of BodiesRecent when nothing else is set.
+const DefaultRecentBodyDays = 30
+
 // BodyPolicy decides which raw messages are downloaded during sync. With
 // BodiesRecent and BodiesOnDemand older mails are kept with header and
 // preview only ("Nur Kopf"); the body is loaded on opening.
@@ -191,7 +194,7 @@ func (c *Config) defaults() error {
 	setInt(&c.ReleaseBatch, 200)
 	setDur(&c.BackfillPause, 20*time.Second)
 	setDur(&c.ReleaseGrace, 24*time.Hour)
-	setInt(&c.RecentBodyDays, 30)
+	setInt(&c.RecentBodyDays, DefaultRecentBodyDays)
 	if c.MaxBodySize <= 0 {
 		c.MaxBodySize = 50 << 20
 	}
