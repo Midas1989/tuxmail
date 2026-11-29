@@ -32,7 +32,7 @@
           <li>
             <span class="nm">{#if f.emoji}<span aria-hidden="true">{f.emoji}</span>{/if} {f.name}</span>
             <button class="icon-btn" aria-label={t('settings.pages.chats.editFolder', { name: f.name })} title={t('settings.pages.chats.editFolder', { name: f.name })} onclick={() => (app.chatDialog = { kind: 'folder', folder: f })}><Pencil size={15} /></button>
-            <button class="icon-btn" aria-label={t('chat.folders.delete')} title={t('chat.folders.delete')} onclick={() => app.deleteChatFolder(f.id)}><Trash size={15} /></button>
+            <button class="icon-btn" aria-label={t('chat.folders.delete')} title={t('chat.folders.delete')} onclick={() => void app.deleteChatFolder(f.id)}><Trash size={15} /></button>
           </li>
         {/each}
       </ul>

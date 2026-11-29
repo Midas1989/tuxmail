@@ -359,7 +359,7 @@
         ? [{ id: 'edit', label: t('organize.searchFolder.editTitle'), icon: FolderPlus, run: () => void (app.organizeDialog = { kind: 'searchFolder', folder: app.searchFolder(f.searchFolderId!) }) }]
         : [
             { id: 'edit', label: t('chat.folders.edit'), icon: FolderPlus, run: () => void (app.chatDialog = { kind: 'folder', folder: f }) },
-            { id: 'del', label: t('chat.folders.delete'), icon: Trash, danger: true, run: () => app.deleteChatFolder(f.id) },
+            { id: 'del', label: t('chat.folders.delete'), icon: Trash, danger: true, run: () => void app.deleteChatFolder(f.id) },
           ]}
     />
   {/if}

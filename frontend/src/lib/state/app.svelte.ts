@@ -1599,18 +1599,33 @@ export class AppState {
     if (this.selectedConversationId != null) void this.reloadItems();
   }
 
-  async saveChatFolder(folder: ChatFolder): Promise<void> {
-    const saved = await this.api.saveChatFolder(folder);
+  /** Saves a chat folder; on failure shows the error and returns false (the dialog stays open). */
+  async saveChatFolder(folder: ChatFolder): Promise<boolean> {
+    let saved: ChatFolder;
+    try {
+      saved = await this.api.saveChatFolder(folder);
+    } catch (err) {
+      this.toast(err instanceof Error ? err.message : String(err), undefined, 'error');
+      return false;
+    }
     await this.loadChatFolders();
     this.activeFolderId = saved.id;
     await this.loadConversations(true);
+    return true;
   }
 
-  async deleteChatFolder(id: string): Promise<void> {
-    await this.api.deleteChatFolder(id);
+  /** Deletes a chat folder; on failure shows the error (it was swallowed before) and returns false. */
+  async deleteChatFolder(id: string): Promise<boolean> {
+    try {
+      await this.api.deleteChatFolder(id);
+    } catch (err) {
+      this.toast(err instanceof Error ? err.message : String(err), undefined, 'error');
+      return false;
+    }
     if (this.activeFolderId === id) this.activeFolderId = null;
     await this.loadChatFolders();
     await this.loadConversations(true);
+    return true;
   }
 
   /** Drag & drop a chat onto a folder tab. */

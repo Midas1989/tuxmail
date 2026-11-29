@@ -30,8 +30,7 @@
   }
   async function saveFolder() {
     if (!folder.name.trim()) return;
-    await app.saveChatFolder($state.snapshot(folder) as ChatFolder);
-    close();
+    if (await app.saveChatFolder($state.snapshot(folder) as ChatFolder)) close();
   }
 
   // ----- snooze -----------------------------------------------------------------
@@ -91,7 +90,7 @@
         <legend>{t('chat.folders.chats')}</legend>
         <div class="list">
           {#each allConvs as c (c.id)}
-            <label class="chk"><input type="checkbox" checked={folder.rules.includeConversationIds.includes(c.id)} onchange={() => (folder.rules.includeConversationIds = toggle(folder.rules.includeConversationIds, c.id))} /> {c.title}</label>
+            <label class="chk"><input type="checkbox" checked={folder.rules.includeConversationIds.includes(c.id)} onchange={() => (folder.rules.includeConversationIds = toggle(folder.rules.includeConversationIds, c.id))} /> <span class="name" title={c.title}>{c.title}</span></label>
           {/each}
         </div>
       </fieldset>
@@ -115,8 +114,7 @@
         <button
           class="btn danger-ghost"
           onclick={async () => {
-            await app.deleteChatFolder(folder.id);
-            close();
+            if (await app.deleteChatFolder(folder.id)) close();
           }}><Trash size={14} /> {t('chat.folders.delete')}</button
         >
       {/if}
@@ -316,8 +314,19 @@
     max-height: 180px;
     overflow-y: auto;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* minmax(0, …): long chat names are shortened instead of widening the dialog. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2px 12px;
+    overflow-x: hidden;
+  }
+  .list .chk {
+    min-width: 0;
+  }
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
   }
   .chk {
     display: flex;
