@@ -538,6 +538,9 @@ export class WailsTransport implements Api {
   setIdentityFolders(identityId: number, sentFolderId: number, draftsFolderId: number): Promise<FolderConfig> {
     return this.call('SetIdentityFolders', identityId, sentFolderId, draftsFolderId);
   }
+  createFolder(accountId: number, name: string, parentId?: number): Promise<Folder> {
+    return this.call('CreateFolder', { accountId, name, parentId: parentId || 0 });
+  }
   expungeFolder(folderId: number): Promise<number> {
     return this.call('ExpungeFolder', folderId);
   }

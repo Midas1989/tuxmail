@@ -16,6 +16,9 @@ func (x *Api) ResetFolderRoles(accountID int64) (FolderConfig, error) {
 func (x *Api) CreateRoleFolder(accountID int64, role, name string) (FolderConfig, error) {
 	return r1(x.app.CreateRoleFolder(x.ctx, accountID, role, name))
 }
+func (x *Api) CreateFolder(in CreateFolderInput) (Folder, error) {
+	return r1(x.app.CreateFolder(x.ctx, in))
+}
 func (x *Api) SaveFolderBehaviour(accountID int64, b FolderBehaviour) (FolderConfig, error) {
 	return r1(x.app.SaveFolderBehaviour(x.ctx, accountID, b))
 }

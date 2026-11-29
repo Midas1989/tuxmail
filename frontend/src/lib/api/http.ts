@@ -932,6 +932,9 @@ export class HttpTransport implements Api {
   setIdentityFolders(identityId: number, sentFolderId: number, draftsFolderId: number): Promise<FolderConfig> {
     return this.request('PUT', `/api/identities/${identityId}/folders`, { sentFolderId, draftsFolderId });
   }
+  createFolder(accountId: number, name: string, parentId?: number): Promise<Folder> {
+    return this.request('POST', `/api/accounts/${accountId}/folders`, { name, parentId: parentId || undefined });
+  }
   async expungeFolder(folderId: number): Promise<number> {
     const r = await this.request<{ expunged: number }>('POST', `/api/folders/${folderId}/expunge`);
     return r.expunged;

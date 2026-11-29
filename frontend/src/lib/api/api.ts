@@ -346,6 +346,8 @@ export interface Api {
   setIdentityFolders(identityId: number, sentFolderId: number, draftsFolderId: number): Promise<FolderConfig>;
   /** Permanently remove messages marked as deleted; returns their number. */
   expungeFolder(folderId: number): Promise<number>;
+  /** Creates a mail folder (parentId: inside that folder); the server gets it with the next sync. */
+  createFolder(accountId: number, name: string, parentId?: number): Promise<Folder>;
 
   // Live events
   subscribe(handler: (event: ApiEvent) => void): Unsubscribe;

@@ -37,6 +37,19 @@ func Routes(opts Options) []Route {
 			send(w)(a.DiscoverAccount(r.Context(), in.Email, in.Password))
 		})},
 		{"GET /api/accounts/{id}/folders", withID(func(w w, r r, a A, id int64) { send(w)(a.ListFolders(r.Context(), id)) })},
+		{"POST /api/accounts/{id}/folders", withID(func(w w, r r, a A, id int64) {
+			var in app.CreateFolderInput
+			if !readJSON(w, r, &in) {
+				return
+			}
+			in.AccountID = id
+			f, err := a.CreateFolder(r.Context(), in)
+			if err != nil {
+				writeErr(w, err)
+				return
+			}
+			writeJSON(w, http.StatusCreated, f)
+		})},
 		{"GET /api/identities", func(w w, r r, a A) { send(w)(a.ListIdentities(r.Context())) }},
 		{"PUT /api/identities/{id}", withID(func(w w, r r, a A, id int64) {
 			var in app.Identity

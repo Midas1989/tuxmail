@@ -2308,6 +2308,19 @@ export class MockTransport implements Api {
       return this.folderConfig(ident.accountId);
     });
   }
+  createFolder(accountId: number, name: string, parentId?: number): Promise<Folder> {
+    return this.run(() => {
+      const n = name.trim();
+      if (!n) throw new ApiError('folder name required', 400, 'invalid_input');
+      const parent = parentId ? this.folders.find((f) => f.id === parentId) : undefined;
+      const remoteId = parent ? `${parent.remoteId}/${n}` : n;
+      if (this.folders.some((f) => f.accountId === accountId && f.remoteId === remoteId)) throw new ApiError('exists', 409, 'conflict');
+      const f: Folder = { id: Math.max(0, ...this.folders.map((x) => x.id)) + 1, accountId, parentId: parent?.id, name: n, remoteId, subscribed: true, unread: 0, total: 0 };
+      this.folders.push(f);
+      this.emit({ type: 'folder.updated', accountId, folderId: f.id });
+      return f;
+    });
+  }
   expungeFolder(folderId: number): Promise<number> {
     return this.run(() => {
       let n = 0;

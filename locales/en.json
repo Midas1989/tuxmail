@@ -113,7 +113,15 @@
       "expunge": "Remove deleted messages",
       "expunged": "{count} messages removed",
       "roleSet": "“{folder}” is now used as {role}",
-      "configure": "Folder settings…"
+      "configure": "Folder settings…",
+      "created": "Folder \"{folder}\" created",
+      "newTitle": "New folder",
+      "newSubfolder": "New subfolder …",
+      "newTop": "New folder (top level) …",
+      "newSubfolderTitle": "New folder in \"{folder}\"",
+      "newHint": "The folder is created in the account {account} and synced with the mail server.",
+      "name": "Name",
+      "create": "Create"
     },
     "list": {
       "answered": "Answered",
@@ -138,7 +146,9 @@
     },
     "move": {
       "filter": "Find folder …",
-      "none": "No matching folders"
+      "none": "No matching folders",
+      "filterOrCreate": "Find or create a folder …",
+      "create": "Create folder \"{name}\" and move here"
     },
     "reader": {
       "actions": "Message actions",

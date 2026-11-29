@@ -112,7 +112,15 @@
       "expunge": "Gelöschte Nachrichten entfernen",
       "expunged": "{count} Nachrichten entfernt",
       "roleSet": "„{folder}“ wird jetzt als {role} verwendet",
-      "configure": "Ordnereinstellungen…"
+      "configure": "Ordnereinstellungen…",
+      "created": "Ordner „{folder}“ angelegt",
+      "newTitle": "Neuer Ordner",
+      "newSubfolder": "Neuer Unterordner …",
+      "newTop": "Neuer Ordner (oberste Ebene) …",
+      "newSubfolderTitle": "Neuer Ordner in „{folder}“",
+      "newHint": "Der Ordner wird im Konto {account} angelegt und mit dem Mailserver abgeglichen.",
+      "name": "Name",
+      "create": "Anlegen"
     },
     "list": {
       "answered": "Beantwortet",
@@ -137,7 +145,9 @@
     },
     "move": {
       "filter": "Ordner suchen …",
-      "none": "Keine passenden Ordner"
+      "none": "Keine passenden Ordner",
+      "filterOrCreate": "Ordner suchen oder neu anlegen …",
+      "create": "Ordner „{name}“ anlegen und hierher verschieben"
     },
     "reader": {
       "actions": "Nachrichtenaktionen",

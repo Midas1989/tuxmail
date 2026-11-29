@@ -27,6 +27,8 @@
   import LayoutTemplate from '@lucide/svelte/icons/layout-template';
   import Eraser from '@lucide/svelte/icons/eraser';
   import Settings2 from '@lucide/svelte/icons/settings-2';
+  import FolderPlus from '@lucide/svelte/icons/folder-plus';
+  import NewFolderDialog from './mail/NewFolderDialog.svelte';
   import ContextMenu, { type MenuItem } from './common/ContextMenu.svelte';
   import { folderSettingsTarget, menuRolesFor } from '../folderconfig';
   import TeamSection from './team/TeamSection.svelte';
@@ -45,8 +47,15 @@
 
   // Folder context menu: "Use as Sent/Drafts/Trash/Junk/Archive/Templates".
   let folderMenu = $state<{ x: number; y: number; folder: Folder } | null>(null);
+  let newFolder = $state<{ accountId: number; parent?: Folder } | null>(null);
   function folderMenuItems(f: Folder): MenuItem[] {
-    const items: MenuItem[] = menuRolesFor(f).map((role) => ({
+    const create: MenuItem[] = app.canCreateFolders(f.accountId)
+      ? [
+          { id: 'new-sub', label: t('mail.folder.newSubfolder'), icon: FolderPlus, run: () => { newFolder = { accountId: f.accountId, parent: f }; } },
+          { id: 'new-top', label: t('mail.folder.newTop'), icon: FolderPlus, run: () => { newFolder = { accountId: f.accountId }; } },
+        ]
+      : [];
+    const items: MenuItem[] = [...create, ...menuRolesFor(f).map((role) => ({
       id: 'role-' + role,
       label: t('mail.folder.useAs', { role: t(`mail.folder.role.${role}`) }),
       icon: roleIcon[role],
@@ -59,7 +68,7 @@
           app.toast(String((err as Error).message ?? err), undefined, 'error');
         }
       },
-    }));
+    }))];
     items.push({
       id: 'expunge',
       label: t('mail.folder.expunge'),
@@ -314,6 +323,15 @@
             {#each app.searchFolders.filter((x) => x.accountId === acc.id) as sf (sf.id)}
               <li role="none">{@render searchFolderRow(sf, 0)}</li>
             {/each}
+            {#if app.canCreateFolders(acc.id)}
+              <li role="none">
+                <button role="treeitem" aria-selected="false" tabindex="-1" class="row new-folder" style:--depth={0} onclick={() => (newFolder = { accountId: acc.id })} data-testid="new-folder-{acc.id}">
+                  <span class="twisty"></span>
+                  <FolderPlus size={15} aria-hidden="true" />
+                  <span class="name">{t('mail.folder.newTitle')}</span>
+                </button>
+              </li>
+            {/if}
           </ul>
         {/if}
       </li>
@@ -415,8 +433,14 @@
 {#if folderMenu}
   <ContextMenu x={folderMenu.x} y={folderMenu.y} items={folderMenuItems(folderMenu.folder)} label={t('mail.folder.menu')} onclose={() => (folderMenu = null)} width={250} />
 {/if}
+{#if newFolder}
+  <NewFolderDialog accountId={newFolder.accountId} parent={newFolder.parent} onclose={() => (newFolder = null)} oncreated={(f) => app.select({ kind: 'folder', accountId: f.accountId, folderId: f.id })} />
+{/if}
 
 <style>
+  .new-folder {
+    color: var(--tm-muted);
+  }
   .acc-sync {
     display: inline-flex;
     color: var(--tm-accent);

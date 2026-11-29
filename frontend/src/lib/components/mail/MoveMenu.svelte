@@ -39,6 +39,23 @@
 
   const folders = $derived((app.folders[accountId] ?? []).filter((f) => !currentFolderIds.includes(f.id) && f.name.toLowerCase().includes(filter.toLowerCase())));
 
+  // Typing a name that no folder has offers to create it and move there.
+  const newName = $derived(filter.trim());
+  const canCreate = $derived(
+    !!newName && app.canCreateFolders(accountId) && !(app.folders[accountId] ?? []).some((f) => f.name.toLowerCase() === newName.toLowerCase()),
+  );
+
+  async function createAndPick() {
+    const name = newName;
+    open = false;
+    trigger?.focus();
+    const f = await app.createFolder(accountId, name);
+    if (!f) return;
+    filter = '';
+    if (onpick) await onpick(f.id);
+    else if (messageId != null) await app.moveTo(messageId, f.id);
+  }
+
   function label(f: Folder): string {
     return f.role ? t(`mail.folder.role.${f.role}` as 'mail.folder.role.inbox') : f.name;
   }
@@ -81,14 +98,28 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="backdrop" role="presentation" onclick={() => (open = false)}></div>
     <div class="menu" role="menu" tabindex="-1" bind:this={menu} {onkeydown} aria-label={t('common.action.move')}>
-      <input class="input" placeholder={t('mail.move.filter')} bind:value={filter} aria-label={t('mail.move.filter')} />
+      <input
+        class="input"
+        placeholder={app.canCreateFolders(accountId) ? t('mail.move.filterOrCreate') : t('mail.move.filter')}
+        bind:value={filter}
+        aria-label={t('mail.move.filter')}
+        onkeydown={(e) => {
+          if (e.key === 'Enter' && canCreate && !folders.length) {
+            e.preventDefault();
+            void createAndPick();
+          }
+        }}
+      />
       <div class="items">
         {#each folders as f (f.id)}
           {@const all = app.folders[accountId] ?? []}
           <button role="menuitem" class="item" style:padding-left="{10 + depth(f, all) * 14}px" onclick={() => pick(f)}>{label(f)}</button>
         {:else}
-          <div class="none">{t('mail.move.none')}</div>
+          {#if !canCreate}<div class="none">{t('mail.move.none')}</div>{/if}
         {/each}
+        {#if canCreate}
+          <button role="menuitem" class="item create" onclick={createAndPick} data-testid="move-create">{t('mail.move.create', { name: newName })}</button>
+        {/if}
       </div>
     </div>
   {/if}
@@ -136,6 +167,13 @@
   .item:focus {
     background: var(--tm-accent-soft);
     outline: none;
+  }
+  .create {
+    color: var(--tm-accent);
+    font-weight: 600;
+    height: auto;
+    min-height: 30px;
+    padding: 6px 10px;
   }
   .none {
     padding: 8px;

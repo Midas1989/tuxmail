@@ -622,6 +622,24 @@ export class AppState {
     };
   }
 
+  /** Account kinds with folders on the server (others cannot get new folders). */
+  canCreateFolders(accountId: number): boolean {
+    return ['imap', 'jmap', 'eas', 'graph', 'ews', 'gmail'].includes(this.account(accountId)?.kind ?? '');
+  }
+
+  /** Creates a folder (inside parentId) and shows it at once; errors are shown, the result is then null. */
+  async createFolder(accountId: number, name: string, parentId?: number): Promise<Folder | null> {
+    try {
+      const f = await this.api.createFolder(accountId, name.trim(), parentId);
+      await this.reloadFolders(accountId);
+      this.toast(t('mail.folder.created', { folder: f.name }));
+      return f;
+    } catch (err) {
+      this.toast(err instanceof Error ? err.message : String(err), undefined, 'error');
+      return null;
+    }
+  }
+
   async reloadFolders(accountId: number): Promise<void> {
     this.folders[accountId] = await this.api.listFolders(accountId);
   }
