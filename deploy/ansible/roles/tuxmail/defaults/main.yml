@@ -38,6 +38,9 @@ tuxmail_checksums_sig_url: "{{ tuxmail_checksums_url }}.asc"
 # wenn das Release nicht signiert ist (Secret GPG_PRIVATE_KEY fehlt in der Pipeline) und
 # die Quelle anderweitig vertrauenswürdig ist, oder tuxmail_binary_src nutzen.
 tuxmail_allow_unsigned_release: false
+# Eine ältere tuxmail_version über eine neuere aktive (z. B. nach einem Update über die Oberfläche)
+# installieren. Standard: abbrechen.
+tuxmail_allow_downgrade: false
 # Arbeitsverzeichnis der Prüfung (wird danach gelöscht).
 tuxmail_verify_dir: "{{ tuxmail_download_dir }}/verify-{{ tuxmail_version }}"
 # Alternative: lokale Datei auf dem Steuerrechner (Binary oder .tar.gz).

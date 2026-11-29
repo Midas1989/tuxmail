@@ -439,6 +439,7 @@ Vollständige Liste mit Kommentaren: `roles/*/defaults/main.yml` und `inventory/
 | `tuxmail_release_base_url` | GitHub-Release `v<version>/` | Quelle für Archiv, `checksums.txt`, `checksums.txt.asc` |
 | `tuxmail_release_gpg_fingerprint` | `""` (**Pflicht**) | 40-stelliger Fingerabdruck des Release-Schlüssels; Leerzeichen erlaubt |
 | `tuxmail_release_gpg_key_src` / `_key_url` | `""` / `<release>/tuxmail-release-key.asc` | öffentlicher Schlüssel (Datei auf dem Steuerrechner bevorzugt) |
+| `tuxmail_allow_downgrade` | `false` | Ältere `tuxmail_version` über eine neuere aktive installieren (z. B. nach einem Update über die Oberfläche). Ohne: Abbruch mit Hinweis, `tuxmail_version` nachzuziehen |
 | `tuxmail_allow_unsigned_release` | `false` | **Opt-out** der Signaturprüfung (nur Prüfsumme aus dem Release); Warnung im Lauf |
 | `tuxmail_binary_src` | `""` | lokales Binary/`.tar.gz` auf dem Steuerrechner statt Download |
 | `tuxmail_keep_versions` | `3` | installierte Versionen (für Rollback) |
