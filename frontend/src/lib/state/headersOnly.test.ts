@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 // Opening a mail kept with header only ("nur Kopf"): header and preview at
-// once, a loading state while the content arrives, no prefetch of neighbours,
-// "Erneut laden" after "Inhalt nur online verfügbar".
+// once, a loading state while the content arrives, neighbours warmed ahead
+// (also header-only ones, so that opening them does not wait for the mail
+// server), "Erneut laden" after "Inhalt nur online verfügbar".
 import { describe, expect, it, vi } from 'vitest';
 import { AppState } from './app.svelte';
 import { MockTransport } from '../api/mock';
@@ -38,10 +39,10 @@ describe('opening a mail kept with header only', () => {
     await p;
     expect(app.contentLoadingId).toBeNull();
     expect(app.message?.text).toBe('Der ganze Inhalt');
-    // Neighbours: only the complete mail 1 is warmed, not the header-only mail 3.
+    // Neighbours are warmed, the header-only mail 3 included.
     const prefetched = get.mock.calls.map((c) => c[0]);
     expect(prefetched).toContain(1);
-    expect(prefetched).not.toContain(3);
+    expect(prefetched).toContain(3);
   });
 
   it('offline: "content only online", then loads again', async () => {
@@ -65,5 +66,38 @@ describe('opening a mail kept with header only', () => {
     release({ ...summary(1, false), inReplyTo: [], references: [], attachments: [], text: 'x' });
     await p;
     expect(app.message?.id).toBe(1);
+  });
+
+  it('a warmed or reopened mail shows at once, the fresh copy follows', async () => {
+    const { app, release } = setup();
+    let p = app.selectMessage(1);
+    release({ ...summary(1, false), inReplyTo: [], references: [], attachments: [], text: 'Inhalt 1' });
+    await p;
+    app.selectedMessageId = 2;
+    p = app.selectMessage(1); // back to mail 1: no waiting, no loading state
+    expect(app.message?.text).toBe('Inhalt 1');
+    expect(app.contentLoadingId).toBeNull();
+    release({ ...summary(1, false), inReplyTo: [], references: [], attachments: [], text: 'Inhalt 1 neu' });
+    await p;
+    expect(app.message?.text).toBe('Inhalt 1 neu');
+  });
+
+  it('a slow complete mail shows header and preview instead of the previous mail', async () => {
+    vi.useFakeTimers();
+    try {
+      const { app, release } = setup();
+      app.message = { ...summary(9, false), inReplyTo: [], references: [], attachments: [], text: 'alte Mail' };
+      const p = app.selectMessage(1);
+      expect(app.message?.text).toBe('alte Mail'); // a fast answer does not flash the preview
+      vi.advanceTimersByTime(200);
+      expect(app.message?.text).toBe('Vorschau 1');
+      expect(app.contentLoadingId).toBe(1);
+      release({ ...summary(1, false), inReplyTo: [], references: [], attachments: [], text: 'Inhalt 1' });
+      await p;
+      expect(app.message?.text).toBe('Inhalt 1');
+      expect(app.contentLoadingId).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

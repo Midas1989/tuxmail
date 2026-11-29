@@ -137,6 +137,10 @@ export interface Toast {
 }
 
 const PAGE = 200;
+/** How long a fast answer may take before the header and preview are shown instead (ms). */
+const PREVIEW_DELAY_MS = 120;
+/** Mail contents kept in memory for instant reopening and J/K. */
+const DETAIL_CACHE_SIZE = 40;
 /**
  * Minimum distance between two event-driven reloads of a list that was
  * scrolled far (more than one page loaded): every reload fetches everything
@@ -907,15 +911,33 @@ export class AppState {
     }
     if (opts.scroll) this.listScrollTick++;
     const summary = this.messages.find((m) => m.id === id);
-    if (summary?.headersOnly) {
-      // Header and preview right away; the content follows (may take a moment).
-      this.message = { ...summary, inReplyTo: [], references: [], attachments: [], text: summary.preview };
-      this.contentLoadingId = id;
+    const cached = this.detailCache.get(id);
+    let placeholder: ReturnType<typeof setTimeout> | null = null;
+    if (cached) {
+      // Seen before or warmed as a neighbour: show it at once, with the flags
+      // of the list (kept current by events); the fresh copy follows below.
+      this.message = summary ? { ...cached, flags: summary.flags } : cached;
+    } else if (summary) {
+      // Header and preview while the content loads. A mail kept with header
+      // only is fetched from the mail server (may take a moment): at once.
+      // Otherwise only if the answer takes longer than a blink, so a fast
+      // answer does not flash the preview first.
+      const showPreview = () => {
+        if (this.selectedMessageId !== id || this.message?.id === id) return;
+        this.message = { ...summary, inReplyTo: [], references: [], attachments: [], text: summary.preview };
+        this.contentLoadingId = id;
+      };
+      if (summary.headersOnly) showPreview();
+      else placeholder = setTimeout(showPreview, PREVIEW_DELAY_MS);
     }
     let detail: MessageDetail;
     try {
-      detail = await this.api.getMessage(id);
+      detail = await this.fetchDetail(id);
+    } catch (err) {
+      if (cached) return; // the cached copy stays
+      throw err;
     } finally {
+      if (placeholder) clearTimeout(placeholder);
       if (this.contentLoadingId === id) this.contentLoadingId = null;
     }
     if (this.selectedMessageId !== id) return;
@@ -934,7 +956,7 @@ export class AppState {
     if (id == null) return;
     this.contentLoadingId = id;
     try {
-      const detail = await this.api.getMessage(id);
+      const detail = await this.fetchDetail(id);
       if (this.selectedMessageId === id) this.message = detail;
     } finally {
       if (this.contentLoadingId === id) this.contentLoadingId = null;
@@ -948,15 +970,33 @@ export class AppState {
   private prefetchNeighbours(id: number): void {
     const i = this.messages.findIndex((m) => m.id === id);
     if (i < 0) return;
-    for (const n of [this.messages[i + 1], this.messages[i - 1]]) {
-      // Mails kept with header only load their content when opened, not ahead.
-      if (n && !n.headersOnly && !this.prefetched.has(n.id)) {
-        this.prefetched.add(n.id);
-        void this.api.getMessage(n.id).catch(() => this.prefetched.delete(n.id));
+    // Two below, one above: reading goes down the list mostly. Mails kept with
+    // header only are included: their content comes from the mail server,
+    // which is exactly the wait that should not happen on opening.
+    for (const n of [this.messages[i + 1], this.messages[i - 1], this.messages[i + 2]]) {
+      if (n && !this.detailCache.has(n.id) && !this.prefetching.has(n.id)) {
+        this.prefetching.add(n.id);
+        void this.fetchDetail(n.id)
+          .catch(() => {})
+          .finally(() => this.prefetching.delete(n.id));
       }
     }
   }
-  private prefetched = new Set<number>();
+  private prefetching = new Set<number>();
+
+  /** Mail contents opened or warmed lately, newest last (LRU). */
+  private detailCache = new Map<number, MessageDetail>();
+
+  /** Loads a mail and keeps it in the cache (not while its content is missing). */
+  private async fetchDetail(id: number): Promise<MessageDetail> {
+    const d = await this.api.getMessage(id);
+    this.detailCache.delete(id);
+    if (!d.contentUnavailable) {
+      this.detailCache.set(id, d);
+      if (this.detailCache.size > DETAIL_CACHE_SIZE) this.detailCache.delete(this.detailCache.keys().next().value!);
+    }
+    return d;
+  }
 
   // -------------------------------------------------------------------------
   // Mail windows: detachable, movable, resizable in-app windows with the
@@ -1011,7 +1051,7 @@ export class AppState {
   private async refreshMessage(): Promise<void> {
     if (this.selectedMessageId == null) return;
     const id = this.selectedMessageId;
-    const d = await this.api.getMessage(id);
+    const d = await this.fetchDetail(id);
     if (this.selectedMessageId === id) this.message = d;
   }
 
