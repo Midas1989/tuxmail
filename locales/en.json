@@ -1641,7 +1641,8 @@
           "appearance": "Appearance",
           "window": "Window",
           "shortcuts": "Keyboard shortcuts",
-          "app": "App"
+          "app": "App",
+          "update": "Updates"
         },
         "shortcutsIntro": "Keyboard shortcuts of the mail and chat views.",
         "appearanceIntro": "Colour theme, list density and the default mail view."
@@ -4553,6 +4554,41 @@
       "text": "The mail may already have been sent. Check the Sent folder first.",
       "keep": "Do not send again",
       "sendAgain": "Send again anyway"
+    }
+  },
+  "appUpdate": {
+    "bannerText": "TuxMail {version} is available.",
+    "update": "Update",
+    "download": "Download",
+    "later": "Later",
+    "working": "Downloading and verifying …",
+    "launched": "The installer was started. Follow its steps to install TuxMail {version}.",
+    "opened": "The disk image was opened. Drag TuxMail to the Applications folder to install {version}.",
+    "restart": "TuxMail {version} is ready. Restart to use the new version.",
+    "restartNow": "Restart",
+    "command": "The package was downloaded and verified ({path}). Install it with this command:",
+    "copy": "Copy command",
+    "copied": "Command copied.",
+    "browser": "The page of version {version} was opened.",
+    "androidHint": "The APK is downloaded in the browser. Open it afterwards to update TuxMail.",
+    "failed": "The update failed: {error}",
+    "close": "Close",
+    "settings": {
+      "auto": "Check for updates automatically",
+      "autoHint": "At start and then daily, GitHub is asked whether a newer version exists. Nothing is installed without your click, and every package is compared with its SHA-256 checksum first.",
+      "version": "Installed version: {version}",
+      "checkNow": "Check now",
+      "checking": "Checking …",
+      "upToDate": "TuxMail is up to date.",
+      "available": "Version {version} is available.",
+      "devBuild": "This is a development build. It is never offered updates.",
+      "unreachable": "GitHub cannot be reached right now.",
+      "noRelease": "No published version was found.",
+      "methodInstaller": "The installer is downloaded, verified and started.",
+      "methodDmg": "The disk image is downloaded, verified and opened.",
+      "methodAppimage": "The AppImage file is downloaded, verified and replaced; then you restart.",
+      "methodPackage": "The package is downloaded and verified; you run the install command yourself.",
+      "methodBrowser": "There is no package for this installation; the page of the version is opened."
     }
   }
 }

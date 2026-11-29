@@ -71,7 +71,7 @@ describe('CSP per shell (NG-08)', () => {
 describe('Capacitor runtime narrowing to the active server', () => {
   it('limits connect/img to the origin of the server (https/wss only)', () => {
     const p = nativeServerCsp('https://mail.example.org:8443/tuxmail')!;
-    expect(directive(p, 'connect-src')).toEqual(["'self'", 'https://mail.example.org:8443', 'wss://mail.example.org:8443']);
+    expect(directive(p, 'connect-src')).toEqual(["'self'", 'https://mail.example.org:8443', 'wss://mail.example.org:8443', 'https://api.github.com']);
     expect(directive(p, 'img-src')).toEqual(["'self'", 'data:', 'blob:', 'https://mail.example.org:8443']);
   });
 

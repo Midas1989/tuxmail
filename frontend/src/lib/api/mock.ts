@@ -2654,6 +2654,41 @@ export class MockTransport implements Api {
       accounts: this.accounts.map((a) => ({ id: a.id, name: a.displayName, kind: a.kind, folders: 0, messages: 0, status: { accountId: a.id, state: 'idle' as const } })),
     }));
   }
+  /** Update of the desktop app: tests set `appUpdate` (supported: false by default, like the web client). */
+  appUpdate: pim.AppUpdateInfo = { supported: false, autoCheck: true, current: '1.2.0', latest: '', available: false, devBuild: false, method: 'installer', releaseUrl: '' };
+  /** What the next appUpdateStatus(true) finds out (the mock's "GitHub"). */
+  appUpdateLatest = '';
+  appUpdateResult: pim.AppUpdateResult = { action: 'launched', version: '', releaseUrl: '' };
+  /** Calls seen by the mock, in order (e.g. 'status:false', 'install', 'restart', 'auto:true'). */
+  appUpdateCalls: string[] = [];
+  appUpdateStatus(refresh: boolean): Promise<pim.AppUpdateInfo> {
+    return this.run(() => {
+      this.appUpdateCalls.push('status:' + refresh);
+      const u = this.appUpdate;
+      if (u.supported && (refresh || u.autoCheck) && this.appUpdateLatest) {
+        const newer = this.appUpdateLatest !== u.current;
+        this.appUpdate = { ...u, latest: this.appUpdateLatest, available: newer && !u.devBuild, releaseUrl: `https://github.com/Midas1989/tuxmail/releases/tag/v${this.appUpdateLatest}` };
+      }
+      return { ...this.appUpdate };
+    });
+  }
+  setAppUpdateAuto(on: boolean): Promise<void> {
+    return this.run(() => {
+      this.appUpdateCalls.push('auto:' + on);
+      this.appUpdate = { ...this.appUpdate, autoCheck: on };
+    });
+  }
+  appUpdateInstall(): Promise<pim.AppUpdateResult> {
+    return this.run(() => {
+      this.appUpdateCalls.push('install');
+      return { ...this.appUpdateResult, version: this.appUpdateResult.version || this.appUpdate.latest };
+    });
+  }
+  appUpdateRestart(): Promise<void> {
+    return this.run(() => {
+      this.appUpdateCalls.push('restart');
+    });
+  }
   exportDiagnostics(): Promise<{ filename: string; blob: Blob }> {
     return this.run(() => ({ filename: 'tuxmail-diagnose.zip', blob: new Blob(['mock'], { type: 'application/zip' }) }));
   }

@@ -1321,6 +1321,19 @@ export class HttpTransport implements Api {
   diagnostics(): Promise<DiagnosticsInfo> {
     return this.request('GET', '/api/diagnostics');
   }
+  /** The web client updates with its server; only the desktop app updates itself (WailsTransport). */
+  appUpdateStatus(_refresh: boolean): Promise<pim.AppUpdateInfo> {
+    return Promise.resolve({ supported: false, autoCheck: false, current: '', latest: '', available: false, devBuild: false, method: 'browser', releaseUrl: '' });
+  }
+  setAppUpdateAuto(_on: boolean): Promise<void> {
+    return Promise.reject(new ApiError('not supported', 501, 'not_supported'));
+  }
+  appUpdateInstall(): Promise<pim.AppUpdateResult> {
+    return Promise.reject(new ApiError('not supported', 501, 'not_supported'));
+  }
+  appUpdateRestart(): Promise<void> {
+    return Promise.reject(new ApiError('not supported', 501, 'not_supported'));
+  }
   async messageSource(id: number): Promise<string> {
     const h: Record<string, string> = {};
     const bearer = this.authToken();

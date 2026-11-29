@@ -822,6 +822,18 @@ export class WailsTransport implements Api {
   messageSource(id: number): Promise<string> {
     return this.call('MessageSource', id);
   }
+  appUpdateStatus(refresh: boolean): Promise<pim.AppUpdateInfo> {
+    return this.call('AppUpdateStatus', refresh);
+  }
+  setAppUpdateAuto(on: boolean): Promise<void> {
+    return this.call('SetAppUpdateAuto', on);
+  }
+  appUpdateInstall(): Promise<pim.AppUpdateResult> {
+    return this.call('AppUpdateInstall');
+  }
+  appUpdateRestart(): Promise<void> {
+    return this.call('AppUpdateRestart');
+  }
   async exportDiagnostics(): Promise<{ filename: string; blob: Blob; savedPath?: string }> {
     const d = await this.call<{ filename: string; mimeType: string; data: string; savedPath?: string }>('ExportDiagnostics');
     const bin = atob(d.data);

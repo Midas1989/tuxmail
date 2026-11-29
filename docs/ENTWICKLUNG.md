@@ -157,7 +157,7 @@ ihn je Build-Ziel in die Ausgabe. Nicht benötigte Quellen fehlen absichtlich.
 |---|---|---|
 | Web (`tuxmail serve`) | HTTP-Header des Servers **und** Meta | beide strikt, das Meta ist nie lockerer als der Header: `connect-src 'self'`, `img-src 'self' data: blob:` |
 | Wails-Desktop | nur Meta (gleicher Build wie Web: `npm run build`) | `connect-src 'self'`, `img-src 'self' data: blob:` – kein `https:`, kein `ws:` |
-| Android (Capacitor) | nur Meta (`npm run build:capacitor` = `vite build --mode capacitor`) | `connect-src 'self' https: wss:` (Server vom Nutzer gewählt, kein Klartext-`ws:`), `img-src … https:` (Bildproxy des Servers); zur Laufzeit zusätzlich auf den Origin des aktiven Servers verengt (zweites Meta kann nur einschränken) |
+| Android (Capacitor) | nur Meta (`npm run build:capacitor` = `vite build --mode capacitor`) | `connect-src 'self' https: wss:` (Server vom Nutzer gewählt, kein Klartext-`ws:`), `img-src … https:` (Bildproxy des Servers); zur Laufzeit zusätzlich auf den Origin des aktiven Servers (plus `https://api.github.com` für die Update-Meldung) verengt (zweites Meta kann nur einschränken) |
 | `npm run dev` | Meta | wie Web, plus `ws:`/`wss:` für Hot-Reload |
 
 Der APK-Build **muss** `build:capacitor` verwenden (`mobile/scripts/build.sh`, `android.yml`, F-Droid-Rezept); mit dem

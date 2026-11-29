@@ -85,7 +85,8 @@ export function nativeServerCsp(serverUrl: string): string | null {
   }
   if (u.protocol !== 'https:') return null;
   return serialize({
-    'connect-src': ["'self'", `https://${u.host}`, `wss://${u.host}`],
+    // api.github.com: the update notice of the app (state/appUpdate.svelte.ts) asks the fixed repository for its newest release.
+    'connect-src': ["'self'", `https://${u.host}`, `wss://${u.host}`, 'https://api.github.com'],
     'img-src': ["'self'", 'data:', 'blob:', `https://${u.host}`],
   });
 }

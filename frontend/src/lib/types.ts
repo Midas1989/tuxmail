@@ -2674,3 +2674,33 @@ export interface MailStorageEstimate {
   messages: number;
   bytes: number;
 }
+
+// ---------------------------------------------------------------------------
+// Update of the desktop app itself (internal/app AppUpdateInfo / AppUpdateResult)
+// ---------------------------------------------------------------------------
+
+export type AppUpdateMethod = 'installer' | 'dmg' | 'appimage' | 'package' | 'browser';
+
+export interface AppUpdateInfo {
+  /** False outside the desktop app (web, server, mobile). */
+  supported: boolean;
+  autoCheck: boolean;
+  current: string;
+  /** Empty while nothing was looked up or the look-up failed. */
+  latest: string;
+  available: boolean;
+  /** Development builds are never offered updates. */
+  devBuild: boolean;
+  method: AppUpdateMethod;
+  releaseUrl: string;
+  checkedAt?: string;
+  error?: 'unreachable' | 'no_release';
+}
+
+export interface AppUpdateResult {
+  action: 'launched' | 'opened' | 'restart' | 'command' | 'browser';
+  version: string;
+  path?: string;
+  command?: string;
+  releaseUrl: string;
+}

@@ -1640,7 +1640,8 @@
           "appearance": "Darstellung",
           "window": "Fenster",
           "shortcuts": "Tastenkürzel",
-          "app": "App"
+          "app": "App",
+          "update": "Updates"
         },
         "shortcutsIntro": "Tastenkürzel der Mail- und Chat-Ansicht.",
         "appearanceIntro": "Farbschema, Listendichte und die Standardansicht für Mails."
@@ -4552,6 +4553,41 @@
       "text": "Vielleicht wurde die Mail schon verschickt. Schau zuerst unter Gesendet nach.",
       "keep": "Nicht noch einmal senden",
       "sendAgain": "Trotzdem noch einmal senden"
+    }
+  },
+  "appUpdate": {
+    "bannerText": "TuxMail {version} ist verfügbar.",
+    "update": "Aktualisieren",
+    "download": "Herunterladen",
+    "later": "Später",
+    "working": "Lade und prüfe …",
+    "launched": "Das Installationsprogramm wurde gestartet. Folge seinen Schritten, um TuxMail {version} zu installieren.",
+    "opened": "Das Festplattenabbild wurde geöffnet. Ziehe TuxMail in den Ordner „Programme“, um {version} zu installieren.",
+    "restart": "TuxMail {version} ist bereit. Starte neu, um die neue Version zu nutzen.",
+    "restartNow": "Neu starten",
+    "command": "Das Paket wurde geladen und geprüft ({path}). Installiere es mit diesem Befehl:",
+    "copy": "Befehl kopieren",
+    "copied": "Befehl kopiert.",
+    "browser": "Die Seite der Version {version} wurde geöffnet.",
+    "androidHint": "Die APK wird im Browser geladen. Öffne sie danach, um TuxMail zu aktualisieren.",
+    "failed": "Das Update ist fehlgeschlagen: {error}",
+    "close": "Schließen",
+    "settings": {
+      "auto": "Automatisch nach Updates suchen",
+      "autoHint": "Beim Start und danach täglich wird bei GitHub nachgesehen, ob es eine neuere Version gibt. Installiert wird nur nach deinem Klick, und jedes Paket wird vorher mit seiner SHA-256-Prüfsumme verglichen.",
+      "version": "Installierte Version: {version}",
+      "checkNow": "Jetzt suchen",
+      "checking": "Suche …",
+      "upToDate": "TuxMail ist aktuell.",
+      "available": "Version {version} ist verfügbar.",
+      "devBuild": "Dies ist ein Entwicklungsstand. Für ihn werden keine Updates angeboten.",
+      "unreachable": "GitHub ist gerade nicht erreichbar.",
+      "noRelease": "Es wurde keine veröffentlichte Version gefunden.",
+      "methodInstaller": "Das Installationsprogramm wird geladen, geprüft und gestartet.",
+      "methodDmg": "Das Festplattenabbild wird geladen, geprüft und geöffnet.",
+      "methodAppimage": "Die AppImage-Datei wird geladen, geprüft und ersetzt; danach startest du neu.",
+      "methodPackage": "Das Paket wird geladen und geprüft; den Installationsbefehl führst du selbst aus.",
+      "methodBrowser": "Für diese Installation gibt es kein Paket; die Seite der Version wird geöffnet."
     }
   }
 }

@@ -7,7 +7,7 @@
 import { HttpTransport } from './http';
 import { WailsTransport, type WailsWindow } from './wails';
 import { desktopHttpOptions, type DesktopWin } from '../desktop/bridge';
-import type { DeviceAuthorization, DeviceTokenResult, MailStorageEstimate, MailStorageSettings, ProvisioningImport, ServerLoginInput, VaultStatus } from '../types';
+import type { AppUpdateInfo, AppUpdateResult, DeviceAuthorization, DeviceTokenResult, MailStorageEstimate, MailStorageSettings, ProvisioningImport, ServerLoginInput, VaultStatus } from '../types';
 
 export class DesktopServerTransport extends HttpTransport {
   private readonly local: WailsTransport;
@@ -34,6 +34,19 @@ export class DesktopServerTransport extends HttpTransport {
   }
   override unlockVault(password: string): Promise<void> {
     return this.local.unlockVault(password);
+  }
+  /** The app updates itself, whatever server it talks to. */
+  override appUpdateStatus(refresh: boolean): Promise<AppUpdateInfo> {
+    return this.local.appUpdateStatus(refresh);
+  }
+  override setAppUpdateAuto(on: boolean): Promise<void> {
+    return this.local.setAppUpdateAuto(on);
+  }
+  override appUpdateInstall(): Promise<AppUpdateResult> {
+    return this.local.appUpdateInstall();
+  }
+  override appUpdateRestart(): Promise<void> {
+    return this.local.appUpdateRestart();
   }
   /** The offline read cache of this device keeps older mails with header only. */
   override getMailStorageSettings(): Promise<MailStorageSettings> {

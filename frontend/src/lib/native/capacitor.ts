@@ -33,6 +33,7 @@ import ServerConnect from './ServerConnect.svelte';
 import ConnectLinkDialog from './ConnectLinkDialog.svelte';
 import AppLock from './AppLock.svelte';
 import NativeSettings from './NativeSettings.svelte';
+import { appUpdate } from '../state/appUpdate.svelte';
 import nativeCss from './native.css?inline';
 import { deviceName } from './device';
 import { rotateIfDue } from './rotation';
@@ -356,6 +357,7 @@ export async function startNative(): Promise<void> {
   installOpenFileHandler();
   void autoRegisterPush();
   void recommendAppLock();
+  startAppUpdateNotice();
   // Splash: wait for the first data (or give up after 2.5 s).
   const started = Date.now();
   const waitReady = () => {
@@ -363,6 +365,15 @@ export async function startNative(): Promise<void> {
     else setTimeout(waitReady, 50);
   };
   waitReady();
+}
+
+/** Update notice of the sideload/F-Droid build: GitHub is asked, the APK is opened in the system browser (no installer, no permission). The Play build is updated by Play. */
+function startAppUpdateNotice(): void {
+  appUpdate.startNative({
+    version: async () => (await App.getInfo()).version,
+    selfUpdates: async () => (await TuxMail.pushInfo().catch(() => null))?.provider === 'unifiedpush',
+    open: (url) => void Browser.open({ url }).catch(() => {}),
+  });
 }
 
 function phoneLayout(): boolean {

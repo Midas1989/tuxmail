@@ -161,6 +161,7 @@ type App struct {
 	pim       *pimService
 	comfort   *comfortState // comfort_state.go (spam, categories, S/MIME, PDF, ...)
 	diag      diagState     // diagnostics.go
+	upd       appUpdater    // appupdate.go (desktop: update of the app itself)
 
 	probeLimit *tokenBucket // account test / discovery (ratelimit.go)
 	syncMu     sync.Mutex

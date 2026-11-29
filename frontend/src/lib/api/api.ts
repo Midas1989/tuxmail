@@ -552,7 +552,7 @@ export interface Api {
 // --- Diagnostics ---
 // Sync status and Settings → Info & Diagnose (declaration merging, see Cloud).
 
-import type { AccountSyncStatus, DiagnosticsInfo } from '../types';
+import type { AccountSyncStatus, AppUpdateInfo, AppUpdateResult, DiagnosticsInfo } from '../types';
 
 export interface Api {
   /** Sync status of all mail accounts (updates arrive as sync.status events). */
@@ -565,6 +565,13 @@ export interface Api {
   /** Zip with logs and the redacted configuration (no secrets, no mail content). */
   /** savedPath: desktop, where the archive was written (data_dir/diagnostics). */
   exportDiagnostics(): Promise<{ filename: string; blob: Blob; savedPath?: string }>;
+  /** Desktop app only (other transports answer supported: false): update of the app itself. refresh asks GitHub now. */
+  appUpdateStatus(refresh: boolean): Promise<AppUpdateInfo>;
+  setAppUpdateAuto(on: boolean): Promise<void>;
+  /** Downloads the newest package, verifies its SHA-256 and hands it over (installer, disk image, AppImage, command). */
+  appUpdateInstall(): Promise<AppUpdateResult>;
+  /** After action "restart": starts the replaced AppImage; the caller then quits this instance. */
+  appUpdateRestart(): Promise<void>;
 }
 
 // --- Mail protocols ---
