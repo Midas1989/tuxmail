@@ -193,20 +193,20 @@ func (s *Service) recordFailure(ctx context.Context, key string, p throttlePolic
 		lock := p.baseLock << min(fails-p.free, 10)
 		until = now.Add(min(lock, p.maxLock)).Unix()
 	}
-	s.db.ExecContext(ctx, `INSERT INTO login_throttle(key, failures, first_failure, locked_until) VALUES (?,?,?,?)
+	_, _ = s.db.ExecContext(ctx, `INSERT INTO login_throttle(key, failures, first_failure, locked_until) VALUES (?,?,?,?)
 		ON CONFLICT(key) DO UPDATE SET failures = excluded.failures, first_failure = excluded.first_failure,
 		locked_until = excluded.locked_until`, key, fails, first, until)
 }
 
 func (s *Service) clearThrottle(ctx context.Context, key string) {
-	s.db.ExecContext(context.WithoutCancel(ctx), `DELETE FROM login_throttle WHERE key = ?`, key)
+	_, _ = s.db.ExecContext(context.WithoutCancel(ctx), `DELETE FROM login_throttle WHERE key = ?`, key)
 }
 
 // UnlockLogin clears the failed-login counters of a username (admin action).
 func (s *Service) UnlockLogin(ctx context.Context, username string) {
 	k := throttleKey(username)
 	// key = k, or k + "|" + network: "}" sorts right after "|" (binary collation).
-	s.db.ExecContext(context.WithoutCancel(ctx), `DELETE FROM login_throttle WHERE key = ? OR (key >= ? AND key < ?)`, k, k+"|", k+"}")
+	_, _ = s.db.ExecContext(context.WithoutCancel(ctx), `DELETE FROM login_throttle WHERE key = ? OR (key >= ? AND key < ?)`, k, k+"|", k+"}")
 	if u, err := s.GetUserByName(ctx, username); err == nil {
 		s.ClearStepUp(ctx, u.ID)
 	}
@@ -219,7 +219,7 @@ var (
 
 func (s *Service) dummyVerify(password string) {
 	dummyOnce.Do(func() { dummyPHC, _ = HashPassword("tuxmail-dummy-password", s.PasswordParams) })
-	VerifyPassword(password, dummyPHC, s.PasswordParams)
+	_, _, _ = VerifyPassword(password, dummyPHC, s.PasswordParams)
 }
 
 // Login checks username and password (and optionally the second factor).
@@ -230,16 +230,16 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*LoginResult, er
 		// (throttle keys, audit log): an unauthenticated client could
 		// otherwise fill the database with 1 MiB login names.
 		s.dummyVerify(req.Password)
-		s.Audit(ctx, "login", truncate(req.Login, 100), false, "invalid login name")
+		_ = s.Audit(ctx, "login", truncate(req.Login, 100), false, "invalid login name")
 		return nil, ErrInvalidCredentials
 	}
 	key := keysFor(req.Login, req.Client.IP)
 	if err := s.checkKeys(ctx, key); err != nil {
-		s.Audit(ctx, "login", req.Login, false, "throttled")
+		_ = s.Audit(ctx, "login", req.Login, false, "throttled")
 		return nil, err
 	}
 	if err := s.checkRate(ctx, ipFailBucket(req.Client.IP), ipFailLimit); err != nil {
-		s.Audit(ctx, "login", req.Login, false, "throttled: too many failures from this address")
+		_ = s.Audit(ctx, "login", req.Login, false, "throttled: too many failures from this address")
 		return nil, err
 	}
 	u, err := s.GetUserByName(ctx, req.Login)
@@ -248,12 +248,12 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*LoginResult, er
 		// the name is under distributed attack: no enumeration (NA-06).
 		if active, until := s.underPressure(ctx, key.user); active {
 			s.failKeys(ctx, key)
-			s.Audit(ctx, "login", req.Login, false, "refused: login name under distributed attack")
+			_ = s.Audit(ctx, "login", req.Login, false, "refused: login name under distributed attack")
 			return nil, &ThrottleError{Until: until}
 		}
 		s.dummyVerify(req.Password)
 		s.failKeys(ctx, key)
-		s.Audit(ctx, "login", req.Login, false, "unknown user")
+		_ = s.Audit(ctx, "login", req.Login, false, "unknown user")
 		return nil, ErrInvalidCredentials
 	}
 	if err != nil {
@@ -264,7 +264,7 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*LoginResult, er
 	if canon := keysFor(u.Username, req.Client.IP); canon != key {
 		key = canon
 		if err := s.checkKeys(ctx, key); err != nil {
-			s.Audit(ctx, "login", u.Username, false, "throttled")
+			_ = s.Audit(ctx, "login", u.Username, false, "throttled")
 			return nil, err
 		}
 	}
@@ -274,12 +274,12 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*LoginResult, er
 		// time and slowly. The owner on a known network is never locked out.
 		if !s.networkKnown(ctx, u.ID, req.Client.IP) {
 			s.failKeys(ctx, key)
-			s.Audit(ctx, "login", u.Username, false, "refused: account under distributed attack, unknown network")
+			_ = s.Audit(ctx, "login", u.Username, false, "refused: account under distributed attack, unknown network")
 			return nil, &ThrottleError{Until: until}
 		}
 		release, err := s.enterPressureGate(ctx, key.user)
 		if err != nil {
-			s.Audit(ctx, "login", u.Username, false, "refused: too many parallel attempts under attack")
+			_ = s.Audit(ctx, "login", u.Username, false, "refused: too many parallel attempts under attack")
 			return nil, err
 		}
 		defer release()
@@ -287,13 +287,13 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*LoginResult, er
 	if u.passwordHash == "" {
 		s.dummyVerify(req.Password)
 		s.failKeys(ctx, key)
-		s.Audit(ctx, "login", u.Username, false, "no local password")
+		_ = s.Audit(ctx, "login", u.Username, false, "no local password")
 		return nil, ErrInvalidCredentials
 	}
 	ok, rehash, err := VerifyPassword(req.Password, u.passwordHash, s.PasswordParams)
 	if err != nil || !ok {
 		s.failKeys(ctx, key)
-		s.Audit(ctx, "login", u.Username, false, "wrong password")
+		_ = s.Audit(ctx, "login", u.Username, false, "wrong password")
 		return nil, ErrInvalidCredentials
 	}
 	if u.Disabled {
@@ -301,12 +301,12 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*LoginResult, er
 		// caller sees (and the throttle counts) exactly what a wrong password
 		// looks like; only the audit log records the reason.
 		s.failKeys(ctx, key)
-		s.Audit(ctx, "login", u.Username, false, "disabled (correct password)")
+		_ = s.Audit(ctx, "login", u.Username, false, "disabled (correct password)")
 		return nil, ErrInvalidCredentials
 	}
 	if rehash {
 		if h, err := HashPassword(req.Password, s.PasswordParams); err == nil {
-			s.db.ExecContext(ctx, `UPDATE users SET password_hash = ? WHERE id = ?`, h, u.ID)
+			_, _ = s.db.ExecContext(ctx, `UPDATE users SET password_hash = ? WHERE id = ?`, h, u.ID)
 		}
 	}
 	if u.TOTPEnabled {
@@ -320,13 +320,13 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*LoginResult, er
 			return &LoginResult{MFARequired: true, Challenge: ch, User: u}, nil
 		}
 		if err := s.checkRate(ctx, totpBucket(u.ID), totpFailLimit); err != nil {
-			s.Audit(ctx, "login", u.Username, false, "throttled: too many wrong second factors")
+			_ = s.Audit(ctx, "login", u.Username, false, "throttled: too many wrong second factors")
 			return nil, err
 		}
 		if err := s.verifySecondFactor(ctx, u.ID, req.TOTPCode, req.RecoveryCode); err != nil {
 			s.failKeys(ctx, key)
 			s.hitRate(ctx, totpBucket(u.ID), totpFailLimit)
-			s.Audit(ctx, "login", u.Username, false, "wrong second factor")
+			_ = s.Audit(ctx, "login", u.Username, false, "wrong second factor")
 			return nil, err
 		}
 	}
@@ -348,7 +348,7 @@ func (s *Service) finishLogin(ctx context.Context, u *User, kind, method string,
 	}
 	// Basis spec/BETRIEB.md: no sign-in without its audit entry.
 	if err := s.Audit(ctx, "login", u.Username, true, fmt.Sprintf("kind=%s method=%s mfa=%v", kind, method, mfa)); err != nil {
-		s.db.ExecContext(context.WithoutCancel(ctx), `DELETE FROM sessions WHERE id = ?`, sess.ID)
+		_, _ = s.db.ExecContext(context.WithoutCancel(ctx), `DELETE FROM sessions WHERE id = ?`, sess.ID)
 		return nil, fmt.Errorf("auth: audit: %w", err)
 	}
 	u, err = s.GetUser(ctx, u.ID)
@@ -383,20 +383,20 @@ func (s *Service) CompleteMFA(ctx context.Context, challenge, totpCode, recovery
 	if u.Disabled {
 		// NA-04: the challenge proves a correct password; do not reveal that
 		// the account was disabled in the meantime.
-		s.Audit(ctx, "login", u.Username, false, "disabled (second factor step)")
+		_ = s.Audit(ctx, "login", u.Username, false, "disabled (second factor step)")
 		return nil, ErrInvalidCode
 	}
 	if err := s.checkRate(ctx, totpBucket(u.ID), totpFailLimit); err != nil {
-		s.Audit(ctx, "login", u.Username, false, "throttled: too many wrong second factors")
+		_ = s.Audit(ctx, "login", u.Username, false, "throttled: too many wrong second factors")
 		return nil, err
 	}
 	if err := s.verifySecondFactor(ctx, u.ID, totpCode, recoveryCode); err != nil {
 		s.failKeys(ctx, keysFor(u.Username, ci.IP))
 		s.hitRate(ctx, totpBucket(u.ID), totpFailLimit)
-		s.Audit(ctx, "login", u.Username, false, "wrong second factor")
+		_ = s.Audit(ctx, "login", u.Username, false, "wrong second factor")
 		return nil, err
 	}
-	s.db.ExecContext(ctx, `DELETE FROM mfa_challenges WHERE token_hash = ?`, h)
+	_, _ = s.db.ExecContext(ctx, `DELETE FROM mfa_challenges WHERE token_hash = ?`, h)
 	return s.finishLogin(ctx, u, kind, MethodPassword, true, ci)
 }
 

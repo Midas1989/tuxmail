@@ -33,14 +33,14 @@ func osNotify(ctx context.Context, title, body string) error {
 			return errNotifyUnavailable
 		}
 		// notify-send renders simple HTML markup: escape what may come from mail.
-		cmd = exec.CommandContext(ctx, p, "--app-name=TuxMail", "--", html.EscapeString(title), html.EscapeString(body))
+		cmd = exec.CommandContext(ctx, p, "--app-name=TuxMail", "--", html.EscapeString(title), html.EscapeString(body)) // #nosec G204 -- notification tool found with LookPath; title and body are passed as arguments, not through a shell
 	case "darwin":
 		p, err := exec.LookPath("osascript")
 		if err != nil {
 			return errNotifyUnavailable
 		}
 		// Values travel in the environment, never as osascript arguments.
-		cmd = exec.CommandContext(ctx, p, "-e", `display notification (system attribute "TUXMAIL_NB") with title (system attribute "TUXMAIL_NT")`)
+		cmd = exec.CommandContext(ctx, p, "-e", `display notification (system attribute "TUXMAIL_NB") with title (system attribute "TUXMAIL_NT")`) // #nosec G204 -- notification tool found with LookPath; title and body are passed as arguments, not through a shell
 		cmd.Env = append(cmd.Environ(), "TUXMAIL_NT="+title, "TUXMAIL_NB="+body)
 	case "windows":
 		p, err := exec.LookPath("powershell.exe")
@@ -52,7 +52,7 @@ func osNotify(ctx context.Context, title, body string) error {
 			`$t = $x.GetElementsByTagName('text');$t.Item(0).AppendChild($x.CreateTextNode($env:TUXMAIL_NT)) | Out-Null;` +
 			`$t.Item(1).AppendChild($x.CreateTextNode($env:TUXMAIL_NB)) | Out-Null;` +
 			`[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('TuxMail').Show([Windows.UI.Notifications.ToastNotification]::new($x))`
-		cmd = exec.CommandContext(ctx, p, "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps)
+		cmd = exec.CommandContext(ctx, p, "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps) // #nosec G204 -- notification tool found with LookPath; title and body are passed as arguments, not through a shell
 		cmd.Env = append(cmd.Environ(), "TUXMAIL_NT="+title, "TUXMAIL_NB="+body)
 	default:
 		return errNotifyUnavailable

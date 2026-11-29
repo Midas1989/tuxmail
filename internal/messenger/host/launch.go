@@ -178,7 +178,7 @@ func (l ExecLauncher) Launch(ctx context.Context, m Manifest) (Proc, error) {
 	if m.New != nil {
 		return InProcess(m.New(), l.Logger), nil
 	}
-	cmd := exec.Command(m.Path)
+	cmd := exec.Command(m.Path) // #nosec G204 -- m.Path is the installed plugin from its manifest, no shell
 	if l.FullEnv {
 		cmd.Env = append(os.Environ(), l.Env...)
 	} else {
@@ -250,7 +250,7 @@ func InProcess(p sdk.Plugin, log *slog.Logger) Proc {
 	ip := &inProc{stdin: hw, stdout: hr, done: make(chan struct{}), closers: []io.Closer{hr, pw, pr, hw}}
 	go func() {
 		ip.err = sdk.Serve(context.Background(), p, pr, pw, log)
-		pw.Close()
+		_ = pw.Close()
 		close(ip.done)
 	}()
 	return ip

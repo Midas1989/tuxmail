@@ -26,17 +26,17 @@ func (s *Store) Backup(ctx context.Context, dest string) error {
 		return fmt.Errorf("store: backup: %w", err)
 	}
 	tmp := f.Name()
-	f.Close()
+	_ = f.Close()
 	// VACUUM INTO refuses to write into an existing (even empty) file.
 	if err := os.Remove(tmp); err != nil {
 		return fmt.Errorf("store: backup: %w", err)
 	}
 	if _, err := s.q(ctx).ExecContext(ctx, `VACUUM INTO ?`, tmp); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return fmt.Errorf("store: backup: %w", err)
 	}
 	if err := os.Rename(tmp, dest); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return fmt.Errorf("store: backup: %w", err)
 	}
 	return nil

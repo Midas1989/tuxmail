@@ -107,7 +107,7 @@ func (m *Manager) Open(ctx context.Context, id int64) (Runtime, error) {
 	}
 	rt, err := m.factory(ctx, mb, st, dir)
 	if err != nil {
-		st.Close()
+		_ = st.Close()
 		return nil, err
 	}
 	m.running[id] = &runtimeEntry{st: st, rt: rt}

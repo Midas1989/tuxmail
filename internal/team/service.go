@@ -280,10 +280,11 @@ func (s *Service) SetGrant(ctx context.Context, a Actor, mailboxID, userID, grou
 	}
 	before, _ := s.memberIDs(ctx, mailboxID)
 	if role == RoleNone {
-		if _, err := s.db.ExecContext(ctx, `DELETE FROM team_grants WHERE mailbox_id = ? AND `+col+` = ?`, mailboxID, id); err != nil {
+		if _, err := s.db.ExecContext(ctx, `DELETE FROM team_grants WHERE mailbox_id = ? AND `+col+` = ?`, mailboxID, id); err != nil { // #nosec G202 -- only fixed column names and generated ? placeholders are concatenated; values are bound
 			return err
 		}
 	} else {
+		// #nosec G202 -- only fixed column names and generated ? placeholders are concatenated; values are bound
 		_, err := s.db.ExecContext(ctx, `INSERT INTO team_grants(mailbox_id, `+col+`, role, created_at) VALUES (?,?,?,?)
 			ON CONFLICT DO UPDATE SET role = excluded.role`, mailboxID, id, string(role), s.unix())
 		if err != nil {
@@ -310,12 +311,12 @@ func (s *Service) ListGrants(ctx context.Context, mailboxID int64) ([]Grant, err
 	for rows.Next() {
 		g := Grant{MailboxID: mailboxID}
 		if err := rows.Scan(&g.UserID, &g.GroupID, &g.Role); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		out = append(out, g)
 	}
-	rows.Close()
+	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -372,7 +373,7 @@ func (s *Service) userRoles(ctx context.Context, userID int64) (map[int64]Role, 
 	q := `SELECT mailbox_id, role FROM team_grants WHERE user_id = ?`
 	args := []any{userID}
 	if len(groups) > 0 {
-		q += ` OR group_id IN (` + strings.TrimSuffix(strings.Repeat("?,", len(groups)), ",") + `)`
+		q += ` OR group_id IN (` + strings.TrimSuffix(strings.Repeat("?,", len(groups)), ",") + `)` // #nosec G202 -- only fixed column names and generated ? placeholders are concatenated; values are bound
 		for _, g := range groups {
 			args = append(args, g)
 		}
@@ -460,7 +461,7 @@ func (s *Service) memberIDs(ctx context.Context, mailboxID int64) ([]int64, erro
 	for rows.Next() {
 		var u, g int64
 		if err := rows.Scan(&u, &g); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		if u != 0 {
@@ -469,7 +470,7 @@ func (s *Service) memberIDs(ctx context.Context, mailboxID int64) ([]int64, erro
 			groups = append(groups, g)
 		}
 	}
-	rows.Close()
+	_ = rows.Close()
 	for _, g := range groups {
 		ids, err := s.dir.GroupMembers(ctx, g)
 		if err != nil {

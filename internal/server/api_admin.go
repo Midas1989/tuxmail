@@ -100,7 +100,7 @@ func (s *Server) handleAdminCreateUser(w http.ResponseWriter, r *http.Request, a
 
 func dirSize(dir string) int64 {
 	var n int64
-	filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
 			if fi, err := d.Info(); err == nil {
 				n += fi.Size()
@@ -297,7 +297,7 @@ func (s *Server) handleAdminUnlock(w http.ResponseWriter, r *http.Request, a *au
 		return
 	}
 	s.auth.UnlockLogin(r.Context(), u.Username)
-	s.auth.Audit(r.Context(), "user.unlock", u.Username, true, "")
+	_ = s.auth.Audit(r.Context(), "user.unlock", u.Username, true, "")
 	w.WriteHeader(http.StatusNoContent)
 }
 

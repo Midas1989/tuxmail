@@ -272,7 +272,7 @@ func skipFile(name string) bool {
 }
 
 func isMbox(p string) bool {
-	f, err := os.Open(p)
+	f, err := os.Open(p) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 	if err != nil {
 		return false
 	}
@@ -339,7 +339,7 @@ func (t *Tree) Walk(ctx context.Context, fn func(ie.Message) error) error {
 		rd := NewReader(f, t.variant, fe.Folder)
 		rd.name = filepath.Base(fe.Path)
 		err = rd.Walk(ctx, fn)
-		f.Close()
+		_ = f.Close()
 		t.Merge(rd.Problems())
 		if err != nil {
 			if isCorrupt(err) {
@@ -390,12 +390,12 @@ func (w *Writer) Write(_ context.Context, m ie.Message) error {
 			j++
 		}
 		if bytes.HasPrefix(line[j:], fromPrefix) {
-			w.w.WriteByte('>')
+			_ = w.w.WriteByte('>')
 		}
-		w.w.Write(line)
+		_, _ = w.w.Write(line)
 	}
 	if len(m.Raw) > 0 && m.Raw[len(m.Raw)-1] != '\n' {
-		w.w.WriteByte('\n')
+		_ = w.w.WriteByte('\n')
 	}
 	return w.w.WriteByte('\n')
 }
@@ -484,7 +484,7 @@ func (t *TreeWriter) Write(ctx context.Context, m ie.Message) error {
 		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
 			return err
 		}
-		f, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+		f, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 		if err != nil {
 			return err
 		}

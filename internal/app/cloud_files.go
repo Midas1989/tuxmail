@@ -381,7 +381,7 @@ func (a *App) CreateCloudShare(ctx context.Context, in CloudShareInput) (CloudSh
 			return CloudShare{}, err
 		}
 		r.data, err = io.ReadAll(io.LimitReader(rc, maxCloudTransfer))
-		rc.Close()
+		_ = rc.Close()
 		if err != nil {
 			return CloudShare{}, err
 		}

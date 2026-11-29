@@ -308,33 +308,33 @@ func (t *Transport) connectLocked(ctx context.Context) error {
 	case domain.TLSImplicit:
 		tc := tls.Client(raw, t.tlsConfig())
 		if err := tc.HandshakeContext(ctx); err != nil {
-			raw.Close()
+			_ = raw.Close()
 			return fmt.Errorf("smtp: TLS handshake: %w", err)
 		}
 		c = gosmtp.NewClient(tc)
 	case domain.TLSStartTLS:
 		c, err = gosmtp.NewClientStartTLS(raw, t.tlsConfig())
 		if err != nil {
-			raw.Close()
+			_ = raw.Close()
 			return fmt.Errorf("smtp: STARTTLS: %w", ctxErr(ctx, err))
 		}
 	case domain.TLSNone:
 		c = gosmtp.NewClient(raw)
 	default:
-		raw.Close()
+		_ = raw.Close()
 		return fmt.Errorf("smtp: unknown TLS mode %q", t.cfg.Server.TLS)
 	}
 	c.CommandTimeout = t.cfg.Timeout
 	if err := c.Hello(t.cfg.LocalName); err != nil {
-		c.Close()
+		_ = c.Close()
 		return fmt.Errorf("smtp: EHLO: %w", ctxErr(ctx, err))
 	}
 	if err := t.auth(ctx, c); err != nil {
-		c.Close()
+		_ = c.Close()
 		return ctxErr(ctx, err)
 	}
 	if ctx.Err() != nil {
-		c.Close()
+		_ = c.Close()
 		return ctx.Err()
 	}
 	t.client, t.conn = c, raw

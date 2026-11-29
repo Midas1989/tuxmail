@@ -34,25 +34,25 @@ func main() {
 }
 
 func run(out, dir string, t time.Time) error {
-	f, err := os.Create(out)
+	f, err := os.Create(out) // #nosec G304 -- build tool; path from its own command line
 	if err != nil {
 		return err
 	}
 	if err := winsetup.WritePayload(f, dir, t); err != nil {
-		f.Close()
-		os.Remove(out)
+		_ = f.Close()
+		_ = os.Remove(out)
 		return err
 	}
 	if err := f.Close(); err != nil {
 		return err
 	}
-	data, err := os.ReadFile(out)
+	data, err := os.ReadFile(out) // #nosec G304 -- build tool; path from its own command line
 	if err != nil {
 		return err
 	}
 	p, err := winsetup.OpenPayload(data) // validates names and TuxMail.exe
 	if err != nil {
-		os.Remove(out)
+		_ = os.Remove(out)
 		return err
 	}
 	fmt.Fprintf(os.Stderr, "mkpayload: %d files, %.1f MB -> %.1f MB\n", len(p.Files()), float64(p.Size())/(1<<20), float64(len(data))/(1<<20))

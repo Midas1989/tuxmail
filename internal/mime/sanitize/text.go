@@ -249,7 +249,7 @@ func (w *textWriter) children(n *html.Node) {
 
 func itoa(i int) string {
 	if i < 10 {
-		return string(rune('0' + i))
+		return string(rune('0' + i)) // #nosec G115 -- i < 10 and only called with non-negative list numbers
 	}
 	return itoa(i/10) + string(rune('0'+i%10))
 }

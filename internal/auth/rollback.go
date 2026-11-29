@@ -124,7 +124,7 @@ func (s *Service) rollback(ctx context.Context, rep *RollbackReport) error {
 				if err != nil {
 					return err
 				}
-				if _, err := s.db.ExecContext(ctx, `UPDATE `+col.table+` SET `+col.column+` = ? WHERE id = ? AND `+col.column+` = ?`, next, id, vals[i]); err != nil {
+				if _, err := s.db.ExecContext(ctx, `UPDATE `+col.table+` SET `+col.column+` = ? WHERE id = ? AND `+col.column+` = ?`, next, id, vals[i]); err != nil { // #nosec G202 -- table and column names come from the fixed secretColumns list; values are bound
 					return err
 				}
 			}

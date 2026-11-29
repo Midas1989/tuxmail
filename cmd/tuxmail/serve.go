@@ -180,7 +180,7 @@ func (c *cli) checkConfig(args []string) error {
 		if f, err := os.OpenFile(cfg.Log.File, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600); err != nil {
 			problems = append(problems, fmt.Errorf("log.file: %w", err))
 		} else {
-			f.Close()
+			_ = f.Close()
 		}
 	}
 	if err := errors.Join(problems...); err != nil {

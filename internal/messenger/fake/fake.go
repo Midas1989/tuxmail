@@ -76,7 +76,7 @@ func (p *Plugin) Init(_ context.Context, env *sdk.Env) error {
 	dirs, _ := env.AccountDirs()
 	for _, d := range dirs {
 		if _, ok := p.accounts[d]; !ok {
-			if b, err := os.ReadFile(env.DataDir + "/" + d + "/session"); err == nil {
+			if b, err := os.ReadFile(env.DataDir + "/" + d + "/session"); err == nil { // #nosec G304 -- test plugin; account directory below its data directory
 				p.accounts[d] = newAccount(d, string(b), p.Channel)
 			}
 		}

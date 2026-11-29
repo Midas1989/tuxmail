@@ -253,7 +253,7 @@ func Create(ctx context.Context, w io.Writer, opts Options) (*Manifest, error) {
 }
 
 func copyFileInto(aw *writer, name, path string, mod time.Time) error {
-	f, err := os.Open(path)
+	f, err := os.Open(path) // #nosec G304 -- file in TuxMail's own data or backup directory
 	if err != nil {
 		return err
 	}
@@ -266,7 +266,7 @@ func copyFileInto(aw *writer, name, path string, mod time.Time) error {
 }
 
 func fileSum(p string) (string, int64, error) {
-	f, err := os.Open(p)
+	f, err := os.Open(p) // #nosec G304 -- file in TuxMail's own data or backup directory
 	if err != nil {
 		return "", 0, err
 	}
@@ -362,7 +362,7 @@ func prune(ctx context.Context, path string, sc Scope, m *Manifest) ([]string, m
 			cfg, ref string
 		)
 		if err := rows.Scan(&ai.ID, &ai.Kind, &ai.Name, &cfg, &ref, &ai.Messages); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, nil, err
 		}
 		var acc domain.Account
@@ -375,7 +375,7 @@ func prune(ctx context.Context, path string, sc Scope, m *Manifest) ([]string, m
 			refs = append(refs, ref)
 		}
 	}
-	rows.Close()
+	_ = rows.Close()
 	for name, q := range map[string]string{"messages": `SELECT COUNT(*) FROM messages`, "chatMessages": `SELECT COUNT(*) FROM chat_messages`,
 		"events": `SELECT COUNT(*) FROM cal_objects`, "contacts": `SELECT COUNT(*) FROM contacts`, "workflows": `SELECT COUNT(*) FROM workflows`,
 		"identities": `SELECT COUNT(*) FROM identities`, "signatures": `SELECT COUNT(*) FROM signatures`} {
@@ -391,7 +391,7 @@ func prune(ctx context.Context, path string, sc Scope, m *Manifest) ([]string, m
 				refs = append(refs, r)
 			}
 		}
-		pr.Close()
+		_ = pr.Close()
 	}
 	hashes := map[string]bool{}
 	hr, err := db.QueryContext(ctx, `SELECT blob_hash FROM messages WHERE blob_hash IS NOT NULL

@@ -181,13 +181,13 @@ func RestoreServer(ctx context.Context, src Source, passphrase, dataDir string) 
 		if err := writeEntry(dst, ar, h.Size, MaxServerRestoreBytes, lim); err != nil {
 			return nil, err
 		}
-		f, err := os.Open(dst)
+		f, err := os.Open(dst) // #nosec G304 -- file just extracted into the temporary directory
 		if err != nil {
 			return nil, err
 		}
 		hs := sha256.New()
 		_, err = io.Copy(hs, f)
-		f.Close()
+		_ = f.Close()
 		if err != nil || hex.EncodeToString(hs.Sum(nil)) != fe.SHA256 {
 			return nil, fmt.Errorf("%w: checksum of %s does not match", ErrTampered, name)
 		}
@@ -199,7 +199,7 @@ func RestoreServer(ctx context.Context, src Source, passphrase, dataDir string) 
 	if err := os.MkdirAll(filepath.Dir(filepath.Clean(dataDir)), 0o700); err != nil {
 		return nil, err
 	}
-	os.Remove(dataDir) // empty
+	_ = os.Remove(dataDir) // empty
 	if err := os.Rename(tmp, dataDir); err != nil {
 		return nil, err
 	}
@@ -223,12 +223,12 @@ func Stage(ctx context.Context, ex *Extracted, opts RestoreOptions) (*RestoreRes
 		return nil, errors.New("backup: stage needs the data directory")
 	}
 	pending := filepath.Join(opts.DataDir, PendingDir)
-	os.RemoveAll(pending)
+	_ = os.RemoveAll(pending)
 	o := opts
 	o.DataDir = pending
 	res, err := Restore(ctx, ex, o)
 	if err != nil {
-		os.RemoveAll(pending)
+		_ = os.RemoveAll(pending)
 		return nil, err
 	}
 	if opts.Blobs != nil {
@@ -238,7 +238,7 @@ func Stage(ctx context.Context, ex *Extracted, opts RestoreOptions) (*RestoreRes
 				return nil, err
 			}
 		}
-		os.RemoveAll(filepath.Join(pending, "blobs"))
+		_ = os.RemoveAll(filepath.Join(pending, "blobs"))
 	}
 	res.RestartRequired = true
 	return res, nil
@@ -259,7 +259,7 @@ func ApplyPending(dataDir string) (bool, error) {
 		}
 	}
 	for _, s := range []string{"-wal", "-shm"} {
-		os.Remove(dst + s)
+		_ = os.Remove(dst + s)
 	}
 	if err := os.Rename(db, dst); err != nil {
 		return false, err

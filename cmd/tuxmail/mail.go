@@ -99,8 +99,8 @@ type mailSession struct {
 }
 
 func (s *mailSession) close() {
-	s.a.Close()
-	s.st.Close()
+	_ = s.a.Close()
+	_ = s.st.Close()
 }
 
 // locateMail finds the data directory without keeping anything open. server
@@ -183,7 +183,7 @@ func (c *cli) openMail(ctx context.Context, o *mailOptions, notice io.Writer) (*
 	quietLog := slog.New(slog.NewTextHandler(io.Discard, nil))
 	a, err := app.New(ctx, app.Options{Store: st, DataDir: dir, Mode: mode, ReadOnly: true, Version: version, Logger: quietLog, Locales: locales.FS})
 	if err != nil {
-		st.Close()
+		_ = st.Close()
 		return nil, err
 	}
 	svc := &mailcmd.Service{B: a}
@@ -239,7 +239,7 @@ func (c *cli) unlockVault(ctx context.Context, a *app.App, file string) error {
 	if err != nil || !st.Locked || !st.Initialized {
 		return err
 	}
-	b, err := os.ReadFile(file)
+	b, err := os.ReadFile(file) // #nosec G304,G703 -- CLI; path given by the user on their own command line
 	if err != nil {
 		return err
 	}

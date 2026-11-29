@@ -67,7 +67,7 @@ func ParseServiceAccount(data []byte) (*ServiceAccount, error) {
 
 // LoadServiceAccount reads a service account key file.
 func LoadServiceAccount(path string) (*ServiceAccount, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- path from the operator's configuration or TuxMail's own data directory
 	if err != nil {
 		return nil, fmt.Errorf("fcm: %w", err)
 	}

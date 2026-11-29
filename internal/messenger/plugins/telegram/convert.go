@@ -82,7 +82,7 @@ type peers struct {
 
 func loadPeers(path string) *peers {
 	p := &peers{path: path, Users: map[int64]int64{}, Chans: map[int64]int64{}, Names: map[string]string{}, Kinds: map[string]string{}}
-	if b, err := os.ReadFile(path); err == nil {
+	if b, err := os.ReadFile(path); err == nil { // #nosec G304 -- file in the plugin's own data directory
 		_ = json.Unmarshal(b, p)
 	}
 	if p.Users == nil {

@@ -158,7 +158,7 @@ type ProfileEntry struct {
 
 // ParseProfilesIni reads profiles.ini.
 func ParseProfilesIni(path string) ([]ProfileEntry, error) {
-	f, err := os.Open(path)
+	f, err := os.Open(path) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 	if err != nil {
 		return nil, err
 	}
@@ -348,12 +348,12 @@ func Read(ctx context.Context, dir string, opts Options) (*Profile, error) {
 		return nil, ie.Corrupt("profile %s is outside the imported directory", filepath.Base(dir))
 	}
 	allowed := func(p string) bool { return opts.Root == "" || within(opts.Root, p) }
-	f, err := os.Open(filepath.Join(dir, "prefs.js"))
+	f, err := os.Open(filepath.Join(dir, "prefs.js")) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 	if err != nil {
 		return nil, err
 	}
 	prefs, err := ParsePrefs(f)
-	f.Close()
+	_ = f.Close()
 	if err != nil {
 		return nil, err
 	}
@@ -400,7 +400,7 @@ func Read(ctx context.Context, dir string, opts Options) (*Profile, error) {
 			sig := prefs[ib+"htmlSigText"]
 			if prefs[ib+"attach_signature"] == "true" {
 				if p := prefs.path(dir, ib+"sig_file"); p != "" && allowed(p) {
-					if b, err := os.ReadFile(p); err == nil {
+					if b, err := os.ReadFile(p); err == nil { // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 						sig = string(b)
 					}
 				}
@@ -517,14 +517,16 @@ func ReadAddressBook(ctx context.Context, path string) (AddressBook, error) {
 		return AddressBook{}, err
 	}
 	defer os.Remove(tmp.Name())
-	src, err := os.Open(path)
+	src, err := os.Open(path) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 	if err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return AddressBook{}, err
 	}
 	_, err = io.Copy(tmp, src)
-	src.Close()
-	tmp.Close()
+	_ = src.Close()
+	if cerr := tmp.Close(); err == nil {
+		err = cerr // an incomplete copy would be read as a corrupt database
+	}
 	if err != nil {
 		return AddressBook{}, err
 	}
@@ -553,13 +555,13 @@ func ReadAddressBook(ctx context.Context, path string) (AddressBook, error) {
 	n := 0
 	for rows.Next() {
 		if n++; n > abookMaxRows {
-			rows.Close()
+			_ = rows.Close()
 			return AddressBook{}, ie.Corrupt("%s: more than %d properties", filepath.Base(path), abookMaxRows)
 		}
 		var card, name string
 		var value sql.NullString
 		if err := rows.Scan(&card, &name, &value); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return AddressBook{}, err
 		}
 		if props[card] == nil {
@@ -568,7 +570,7 @@ func ReadAddressBook(ctx context.Context, path string) (AddressBook, error) {
 		}
 		props[card][name] = value.String
 	}
-	rows.Close()
+	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		return AddressBook{}, err
 	}
@@ -612,7 +614,7 @@ func ReadAddressBook(ctx context.Context, path string) (AddressBook, error) {
 				cl.Members = append(cl.Members, e)
 			}
 		}
-		lrows.Close()
+		_ = lrows.Close()
 		for _, k := range lorder {
 			ab.Lists = append(ab.Lists, *lists[k])
 		}
@@ -697,7 +699,7 @@ func tbsyncHints(dir string, prefs Prefs) []string {
 	files, _ := filepath.Glob(filepath.Join(dir, "TbSync", "*.json"))
 	sort.Strings(files)
 	for _, f := range files {
-		b, err := os.ReadFile(f)
+		b, err := os.ReadFile(f) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 		if err != nil {
 			continue
 		}

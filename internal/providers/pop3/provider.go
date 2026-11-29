@@ -268,7 +268,7 @@ func (p *Provider) release() {
 		p.mu.Lock()
 		defer p.mu.Unlock()
 		if p.c == c {
-			p.endSession()
+			_ = p.endSession()
 		}
 	})
 }

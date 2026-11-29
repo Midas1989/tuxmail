@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"hash/fnv"
 	"io"
+	"math"
 	"sort"
 	"strings"
 
@@ -75,8 +76,8 @@ func fingerprint(flags []imap.Flag) flagPrint {
 		sort.Strings(kws)
 		h := fnv.New32a()
 		for _, k := range kws {
-			h.Write([]byte(k))
-			h.Write([]byte{0})
+			_, _ = h.Write([]byte(k))
+			_, _ = h.Write([]byte{0})
 		}
 		fp.Mask |= maskKeywords
 		fp.KwsHash = h.Sum32()
@@ -115,8 +116,8 @@ func (s *folderState) encode() domain.SyncState {
 	}
 	var out bytes.Buffer
 	zw, _ := flate.NewWriter(&out, flate.BestCompression)
-	zw.Write(raw.Bytes())
-	zw.Close()
+	_, _ = zw.Write(raw.Bytes())
+	_ = zw.Close()
 	return domain.SyncState(statePrefix + base64.RawURLEncoding.EncodeToString(out.Bytes()))
 }
 
@@ -146,9 +147,21 @@ func decodeState(st domain.SyncState) (*folderState, error) {
 		}
 		return v
 	}
+	// get32 reads a value that must fit into 32 bits; a larger one is a
+	// corrupt state, not something to truncate silently.
+	get32 := func() uint32 {
+		v := get()
+		if v > math.MaxUint32 {
+			if err == nil {
+				err = errBadState
+			}
+			return 0
+		}
+		return uint32(v) // #nosec G115 -- checked against MaxUint32 above
+	}
 	s := &folderState{}
-	s.UIDValidity = uint32(get())
-	s.UIDNext = uint32(get())
+	s.UIDValidity = get32()
+	s.UIDNext = get32()
 	s.ModSeq = get()
 	n := get()
 	if err != nil || n > uint64(len(raw)) {
@@ -161,7 +174,7 @@ func decodeState(st domain.SyncState) (*folderState, error) {
 	s.UIDs = make([]uint32, n)
 	var prev uint32
 	for i := range s.UIDs {
-		prev += uint32(get())
+		prev += get32()
 		s.UIDs[i] = prev
 	}
 	if hasFlags == 1 {
@@ -173,7 +186,7 @@ func decodeState(st domain.SyncState) (*folderState, error) {
 			}
 			s.Flags[i].Mask = m
 			if m&maskKeywords != 0 {
-				s.Flags[i].KwsHash = uint32(get())
+				s.Flags[i].KwsHash = get32()
 			}
 		}
 	}

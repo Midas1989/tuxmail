@@ -137,7 +137,7 @@ func (s *Service) CreateTemplate(ctx context.Context, t Template) (*Template, er
 		return nil, err
 	}
 	id, _ := res.LastInsertId()
-	s.Audit(ctx, "template.create", t.Name, true, "")
+	_ = s.Audit(ctx, "template.create", t.Name, true, "")
 	return s.GetTemplate(ctx, id)
 }
 
@@ -157,7 +157,7 @@ func (s *Service) UpdateTemplate(ctx context.Context, t Template) (*Template, er
 	if n, _ := res.RowsAffected(); n == 0 {
 		return nil, ErrNotFound
 	}
-	s.Audit(ctx, "template.update", t.Name, true, "")
+	_ = s.Audit(ctx, "template.update", t.Name, true, "")
 	return s.GetTemplate(ctx, t.ID)
 }
 
@@ -170,7 +170,7 @@ func (s *Service) DeleteTemplate(ctx context.Context, id int64) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
-	s.Audit(ctx, "template.delete", fmt.Sprint(id), true, "")
+	_ = s.Audit(ctx, "template.delete", fmt.Sprint(id), true, "")
 	return nil
 }
 

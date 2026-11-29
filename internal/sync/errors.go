@@ -120,7 +120,7 @@ func (b *Backoff) Next() time.Duration {
 	if half <= 0 {
 		return d
 	}
-	return half + time.Duration(rand.Int64N(int64(half)))
+	return half + time.Duration(rand.Int64N(int64(half))) // #nosec G404 -- random jitter for wait times, not security relevant
 }
 
 // Reset starts over at Min.

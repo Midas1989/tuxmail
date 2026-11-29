@@ -223,7 +223,7 @@ func (h *pingHub) loop(ctx context.Context) {
 		if err != nil {
 			p.log.Info("eas: ping failed", "err", err)
 			failed = true
-			d := backoff/2 + time.Duration(rand.Int64N(int64(backoff/2)+1))
+			d := backoff/2 + time.Duration(rand.Int64N(int64(backoff/2)+1)) // #nosec G404 -- random jitter for wait times, not security relevant
 			backoff = min(backoff*2, p.cfg.MaxBackoff)
 			if !sleepCtx(ctx, d) {
 				return

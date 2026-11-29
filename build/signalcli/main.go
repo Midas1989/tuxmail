@@ -83,7 +83,7 @@ func loadPins(file string) (signalcli.Pins, error) {
 	if file == "" {
 		return signalcli.LoadPins(), nil
 	}
-	b, err := os.ReadFile(file)
+	b, err := os.ReadFile(file) // #nosec G304 -- build tool; path is its own -file flag
 	if err != nil {
 		return nil, err
 	}
@@ -255,7 +255,7 @@ func get(ctx context.Context, u string, api bool) (*http.Response, error) {
 		return nil, err
 	}
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		return nil, fmt.Errorf("GET %s: %s", u, resp.Status)
 	}
 	return resp, nil
@@ -420,7 +420,7 @@ func pin(ctx context.Context, args []string) error {
 	}
 
 	out := rewrite(string(raw), set)
-	if err := os.WriteFile(*file, []byte(out), 0o644); err != nil {
+	if err := os.WriteFile(*file, []byte(out), 0o644); err != nil { // #nosec G306,G703 -- build-time tool rewrites a pinned-versions file in the source tree, which is meant to be world-readable; build tool; path is its own -file flag
 		return err
 	}
 	fmt.Fprintf(os.Stderr, "updated %s (signal-cli %s, Temurin %s): review and commit it\n", *file, ver, tv)

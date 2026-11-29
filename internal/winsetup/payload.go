@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path"
 	"path/filepath"
@@ -94,14 +95,21 @@ func (p *Payload) Files() []string {
 func (p *Payload) Size() int64 {
 	var n int64
 	for _, f := range p.files {
-		n += int64(f.UncompressedSize64)
+		n += int64(f.UncompressedSize64) // #nosec G115 -- sum of the sizes of the embedded payload zip, far below 2^63
 	}
 	return n
 }
 
 // SizeKB is the size for the EstimatedSize registry value.
 func (p *Payload) SizeKB(extra int64) uint32 {
-	return uint32((p.Size() + extra + 1023) / 1024)
+	kb := (p.Size() + extra + 1023) / 1024
+	if kb < 0 {
+		return 0
+	}
+	if kb > math.MaxUint32 {
+		return math.MaxUint32
+	}
+	return uint32(kb) // #nosec G115 -- clamped to 0..MaxUint32 above
 }
 
 // ExtractProgress is called after each chunk.
@@ -121,7 +129,7 @@ func (p *Payload) Extract(ctx context.Context, dest string, report ExtractProgre
 			return err
 		}
 		target := filepath.Join(dest, filepath.FromSlash(f.Name))
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil { // #nosec G301 -- program directory tree, all users must read it; Windows ignores mode bits
 			return err
 		}
 		tmp := target + newSuffix
@@ -148,19 +156,19 @@ func writeEntry(ctx context.Context, f *zip.File, dst string, buf []byte, progre
 		return err
 	}
 	defer rc.Close()
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755) // #nosec G302,G304 -- program file must be executable; Windows ignores mode bits; installer file below the installation directory chosen by the user
 	if err != nil {
 		return err
 	}
 	for {
 		if err := ctx.Err(); err != nil {
-			out.Close()
+			_ = out.Close()
 			return err
 		}
 		n, rerr := rc.Read(buf)
 		if n > 0 {
 			if _, err := out.Write(buf[:n]); err != nil {
-				out.Close()
+				_ = out.Close()
 				return err
 			}
 			progress(int64(n))
@@ -169,7 +177,7 @@ func writeEntry(ctx context.Context, f *zip.File, dst string, buf []byte, progre
 			break
 		}
 		if rerr != nil {
-			out.Close()
+			_ = out.Close()
 			return rerr
 		}
 	}
@@ -214,7 +222,7 @@ func CleanupOld(dir string) {
 			return filepath.SkipDir // never touch user data
 		}
 		if !d.IsDir() && (strings.HasSuffix(d.Name(), oldSuffix) || strings.HasSuffix(d.Name(), newSuffix)) {
-			_ = os.Remove(p)
+			_ = os.Remove(p) // #nosec G122 -- only removes leftover *.tuxmail-old/-new files in the installation directory chosen by the user
 		}
 		return nil
 	})
@@ -233,7 +241,7 @@ type Record struct {
 
 // ReadRecord reads the install record of dir.
 func ReadRecord(dir string) (*Record, error) {
-	b, err := os.ReadFile(filepath.Join(dir, RecordFile))
+	b, err := os.ReadFile(filepath.Join(dir, RecordFile)) // #nosec G304 -- install record in the installation directory chosen by the user
 	if err != nil {
 		return nil, err
 	}
@@ -258,7 +266,7 @@ func WriteRecord(dir string, r *Record) error {
 		return err
 	}
 	tmp := filepath.Join(dir, RecordFile+newSuffix)
-	if err := os.WriteFile(tmp, append(b, '\n'), 0o644); err != nil {
+	if err := os.WriteFile(tmp, append(b, '\n'), 0o644); err != nil { // #nosec G306 -- install record in the program directory; Windows ignores mode bits, all users must read it
 		return err
 	}
 	return replaceFile(tmp, filepath.Join(dir, RecordFile))

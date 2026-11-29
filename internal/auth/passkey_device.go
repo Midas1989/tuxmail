@@ -202,7 +202,7 @@ func (s *Service) VerifyPasskeyDeviceApproval(ctx context.Context, userID int64,
 		return err
 	}
 	fail := func(reason string) error {
-		s.Audit(ctx, "device.passkey", u.Username, false, reason)
+		_ = s.Audit(ctx, "device.passkey", u.Username, false, reason)
 		s.stepUpFailed(ctx, userID, "passkey: "+reason)
 		return ErrPasskeyInvalid
 	}
@@ -210,7 +210,7 @@ func (s *Service) VerifyPasskeyDeviceApproval(ctx context.Context, userID int64,
 	if err != nil {
 		if errors.Is(err, ErrPasskeyChallenge) {
 			// Not a wrong answer (an old or foreign form): not counted.
-			s.Audit(ctx, "device.passkey", u.Username, false, "unknown, expired, used or foreign ceremony")
+			_ = s.Audit(ctx, "device.passkey", u.Username, false, "unknown, expired, used or foreign ceremony")
 			return ErrPasskeyInvalid
 		}
 		return err
@@ -243,6 +243,6 @@ func (s *Service) VerifyPasskeyDeviceApproval(ctx context.Context, userID int64,
 		return fail(err.Error())
 	}
 	s.ClearStepUp(ctx, userID)
-	s.Audit(ctx, "device.passkey", u.Username, true, fmt.Sprintf("confirmed with passkey %q user_code=%s", row.name, NormalizeUserCode(userCode)))
+	_ = s.Audit(ctx, "device.passkey", u.Username, true, fmt.Sprintf("confirmed with passkey %q user_code=%s", row.name, NormalizeUserCode(userCode)))
 	return nil
 }

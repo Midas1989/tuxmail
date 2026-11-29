@@ -75,20 +75,20 @@ func migrate(ctx context.Context, db *sql.DB) error {
 		}
 		var cur sql.NullInt64
 		if err := tx.QueryRowContext(ctx, `SELECT MAX(version) FROM schema_version`).Scan(&cur); err != nil {
-			tx.Rollback()
+			_ = tx.Rollback()
 			return err
 		}
 		if int(cur.Int64) >= m.version {
-			tx.Rollback()
+			_ = tx.Rollback()
 			continue
 		}
 		if _, err := tx.ExecContext(ctx, m.sql); err != nil {
-			tx.Rollback()
+			_ = tx.Rollback()
 			return fmt.Errorf("auth: migration %s: %w", m.name, err)
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO schema_version(version, applied_at) VALUES (?, ?)`,
 			m.version, time.Now().Unix()); err != nil {
-			tx.Rollback()
+			_ = tx.Rollback()
 			return err
 		}
 		if err := tx.Commit(); err != nil {

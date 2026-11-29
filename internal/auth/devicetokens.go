@@ -92,7 +92,7 @@ func (s *Service) upgradeLegacyDeviceToken(ctx context.Context, sess *Session, u
 		return err
 	}
 	sess.tokenIssuedAt, sess.ExpiresAt = now.Unix(), exp
-	s.Audit(WithActor(ctx, Actor{UserID: u.ID, Name: u.Username, IP: sess.IP}), "device.token_upgrade", u.Username, true,
+	_ = s.Audit(WithActor(ctx, Actor{UserID: u.ID, Name: u.Username, IP: sess.IP}), "device.token_upgrade", u.Username, true,
 		"session="+strconv.FormatInt(sess.ID, 10))
 	return nil
 }
@@ -163,7 +163,7 @@ func (s *Service) resolveRotatedToken(ctx context.Context, h []byte, ip string) 
 		target = u.Username
 		ctx = WithActor(ctx, Actor{UserID: u.ID, Name: u.Username, IP: ip})
 	}
-	s.Audit(ctx, "device.token_reuse", target, false, fmt.Sprintf("session=%d device=%q: family revoked", sessionID, sess.DeviceName))
+	_ = s.Audit(ctx, "device.token_reuse", target, false, fmt.Sprintf("session=%d device=%q: family revoked", sessionID, sess.DeviceName))
 	return nil, ErrNotFound
 }
 
@@ -225,6 +225,6 @@ func (s *Service) RotateWebSession(ctx context.Context, sess *Session, token str
 	if err != nil {
 		return "", err
 	}
-	s.Audit(ctx, "session.rotate", sess.DeviceName, true, "session="+strconv.FormatInt(sess.ID, 10)+" reason=step-up")
+	_ = s.Audit(ctx, "session.rotate", sess.DeviceName, true, "session="+strconv.FormatInt(sess.ID, 10)+" reason=step-up")
 	return next, nil
 }

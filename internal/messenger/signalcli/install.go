@@ -88,7 +88,7 @@ func (in *Installer) Install(ctx context.Context, plan Plan, dest string) error 
 		return err
 	}
 	parent := filepath.Dir(dest)
-	if err := os.MkdirAll(parent, 0o755); err != nil {
+	if err := os.MkdirAll(parent, 0o755); err != nil { // #nosec G301 -- parent of the signal-cli install tree, the service user must traverse it
 		return err
 	}
 	work, err := os.MkdirTemp(parent, ".signal-cli-install-")
@@ -107,7 +107,7 @@ func (in *Installer) Install(ctx context.Context, plan Plan, dest string) error 
 	}
 
 	stage := filepath.Join(work, "stage")
-	if err := os.MkdirAll(stage, 0o755); err != nil {
+	if err := os.MkdirAll(stage, 0o755); err != nil { // #nosec G301 -- staging dir of the install tree, becomes the world-readable install dir
 		return err
 	}
 	for i, d := range plan.Downloads {
@@ -160,7 +160,7 @@ func (in *Installer) Fetch(ctx context.Context, d Download, dir string, step, st
 		return "", err
 	}
 	if in.CacheDir != "" {
-		if err := os.MkdirAll(in.CacheDir, 0o755); err == nil {
+		if err := os.MkdirAll(in.CacheDir, 0o750); err == nil {
 			cached := filepath.Join(in.CacheDir, d.Name)
 			if copyFile(out, cached) == nil {
 				return cached, nil
@@ -187,7 +187,7 @@ func (in *Installer) download(ctx context.Context, d Download, out string, step,
 	if resp.ContentLength > maxDownload {
 		return fmt.Errorf("signal-cli: download %s too large (%d bytes)", d.Name, resp.ContentLength)
 	}
-	f, err := os.OpenFile(out, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	f, err := os.OpenFile(out, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 -- file in the installer's own work or cache directory
 	if err != nil {
 		return err
 	}
@@ -202,12 +202,12 @@ func (in *Installer) download(ctx context.Context, d Download, out string, step,
 		if k > 0 {
 			n += int64(k)
 			if n > maxDownload {
-				f.Close()
+				_ = f.Close()
 				return fmt.Errorf("signal-cli: download %s too large", d.Name)
 			}
 			h.Write(buf[:k])
 			if _, err := f.Write(buf[:k]); err != nil {
-				f.Close()
+				_ = f.Close()
 				return err
 			}
 			if time.Since(last) > 250*time.Millisecond {
@@ -219,7 +219,7 @@ func (in *Installer) download(ctx context.Context, d Download, out string, step,
 			break
 		}
 		if rerr != nil {
-			f.Close()
+			_ = f.Close()
 			return fmt.Errorf("signal-cli: download %s: %w", d.Name, rerr)
 		}
 	}
@@ -235,7 +235,7 @@ func (in *Installer) download(ctx context.Context, d Download, out string, step,
 }
 
 func fileSHA256(p string) (string, error) {
-	f, err := os.Open(p)
+	f, err := os.Open(p) // #nosec G304 -- file in the installer's own work or cache directory
 	if err != nil {
 		return "", err
 	}
@@ -248,23 +248,23 @@ func fileSHA256(p string) (string, error) {
 }
 
 func copyFile(src, dst string) error {
-	in, err := os.Open(src)
+	in, err := os.Open(src) // #nosec G304 -- file in the installer's own work or cache directory
 	if err != nil {
 		return err
 	}
 	defer in.Close()
 	tmp := dst + ".part"
-	out, err := os.Create(tmp)
+	out, err := os.Create(tmp) // #nosec G304 -- file in the installer's own work or cache directory
 	if err != nil {
 		return err
 	}
 	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
-		os.Remove(tmp)
+		_ = out.Close()
+		_ = os.Remove(tmp)
 		return err
 	}
 	if err := out.Close(); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return err
 	}
 	return os.Rename(tmp, dst)
@@ -311,7 +311,7 @@ func unpackNative(file, stage string) error {
 	if !found {
 		return errors.New("no signal-cli executable in the archive")
 	}
-	return os.Chmod(filepath.Join(stage, "signal-cli"), 0o755)
+	return os.Chmod(filepath.Join(stage, "signal-cli"), 0o755) // #nosec G302 -- signal-cli launcher has to be executable for the service user
 }
 
 // safeRel cleans an archive entry name and strips n leading components;
@@ -377,7 +377,7 @@ func noSymlinkBelow(root, dst string) error {
 type tarFilter func(name string, h *tar.Header) (string, bool)
 
 func untar(file, target string, strip int, filter tarFilter) error {
-	f, err := os.Open(file)
+	f, err := os.Open(file) // #nosec G304 -- file in the installer's own work or cache directory
 	if err != nil {
 		return err
 	}
@@ -415,7 +415,7 @@ func untar(file, target string, strip int, filter tarFilter) error {
 		}
 		switch h.Typeflag {
 		case tar.TypeDir:
-			if err := os.MkdirAll(dst, 0o755); err != nil {
+			if err := os.MkdirAll(dst, 0o755); err != nil { // #nosec G301 -- install tree must stay traversable for the service user
 				return err
 			}
 		case tar.TypeReg:
@@ -432,7 +432,7 @@ func untar(file, target string, strip int, filter tarFilter) error {
 			if !within(path.Dir(rel), h.Linkname) || strings.Contains(h.Linkname, `\`) {
 				continue
 			}
-			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil { // #nosec G301 -- install tree must stay traversable for the service user
 				return err
 			}
 			_ = os.Remove(dst)
@@ -465,7 +465,7 @@ func unzip(file, target string, strip int) error {
 			return err
 		}
 		if strings.HasSuffix(zf.Name, "/") || zf.FileInfo().IsDir() {
-			if err := os.MkdirAll(dst, 0o755); err != nil {
+			if err := os.MkdirAll(dst, 0o755); err != nil { // #nosec G301 -- install tree must stay traversable for the service user
 				return err
 			}
 			continue
@@ -473,8 +473,11 @@ func unzip(file, target string, strip int) error {
 		if !zf.Mode().IsRegular() {
 			continue
 		}
-		total += int64(zf.UncompressedSize64)
-		if total > maxUnpacked || zf.UncompressedSize64 > maxUnpacked {
+		if zf.UncompressedSize64 > maxUnpacked {
+			return errors.New("archive too large")
+		}
+		total += int64(zf.UncompressedSize64) // #nosec G115 -- checked against maxUnpacked above
+		if total > maxUnpacked {
 			return errors.New("archive too large")
 		}
 		mode := zf.Mode().Perm()
@@ -489,7 +492,7 @@ func unzip(file, target string, strip int) error {
 			return err
 		}
 		err = writeFile(dst, rc, mode, int64(zf.UncompressedSize64))
-		rc.Close()
+		_ = rc.Close()
 		if err != nil {
 			return err
 		}
@@ -498,11 +501,11 @@ func unzip(file, target string, strip int) error {
 }
 
 func writeFile(dst string, r io.Reader, mode os.FileMode, size int64) error {
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil { // #nosec G301 -- install tree must stay traversable for the service user
 		return err
 	}
 	_ = os.Remove(dst)
-	f, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode|0o600)
+	f, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode|0o600) // #nosec G304 -- file in the installer's own work or cache directory
 	if err != nil {
 		return err
 	}
@@ -546,7 +549,7 @@ func writeMeta(stage string, plan Plan) error {
 		gpl = strings.ReplaceAll(strings.ReplaceAll(gpl, "\r\n", "\n"), "\n", "\r\n")
 	}
 	for name, content := range map[string]string{"VERSION": plan.Version + "\n", "NOTICE.txt": text, "LICENSE-signal-cli.txt": gpl} {
-		if err := os.WriteFile(filepath.Join(stage, name), []byte(content), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(stage, name), []byte(content), 0o644); err != nil { // #nosec G306 -- public NOTICE/LICENSE texts in the install tree, must be readable by the service user
 			return err
 		}
 	}

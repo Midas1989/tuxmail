@@ -113,8 +113,8 @@ func writeBackupKeyFile(path, content string) error {
 	done := false
 	defer func() {
 		if !done {
-			f.Close()
-			os.Remove(tmp)
+			_ = f.Close()
+			_ = os.Remove(tmp)
 		}
 	}()
 	if _, err := f.WriteString(content); err != nil {
@@ -133,7 +133,7 @@ func writeBackupKeyFile(path, content string) error {
 		return err
 	}
 	done = true
-	d, err := os.Open(dir)
+	d, err := os.Open(dir) // #nosec G304 -- directory of the key file configured by the operator
 	if err != nil {
 		return err
 	}

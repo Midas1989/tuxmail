@@ -61,8 +61,8 @@ func (s *collState) encode() domain.SyncState {
 	}
 	var out bytes.Buffer
 	zw, _ := flate.NewWriter(&out, flate.BestCompression)
-	zw.Write(raw.Bytes())
-	zw.Close()
+	_, _ = zw.Write(raw.Bytes())
+	_ = zw.Close()
 	return domain.SyncState(mailStatePrefix + base64.RawURLEncoding.EncodeToString(out.Bytes()))
 }
 

@@ -207,12 +207,12 @@ func (c *Client) do(ctx context.Context, method, u string, body io.Reader, ctype
 		return nil, err
 	}
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		return nil, ErrUnauthorized
 	}
 	if resp.StatusCode/100 != 2 {
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		return nil, fmt.Errorf("jmap: %s %s: %s: %s", method, u, resp.Status, strings.TrimSpace(string(b)))
 	}
 	return resp, nil

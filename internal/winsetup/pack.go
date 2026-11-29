@@ -54,7 +54,7 @@ func WritePayload(w io.Writer, dir string, mtime time.Time) error {
 		if _, err := safeName(n); err != nil {
 			return err
 		}
-		f, err := os.Open(filepath.Join(dir, filepath.FromSlash(n)))
+		f, err := os.Open(filepath.Join(dir, filepath.FromSlash(n))) // #nosec G304 -- build tool; file below the directory given on its command line
 		if err != nil {
 			return err
 		}
@@ -64,7 +64,7 @@ func WritePayload(w io.Writer, dir string, mtime time.Time) error {
 		if err == nil {
 			_, err = io.Copy(out, f)
 		}
-		f.Close()
+		_ = f.Close()
 		if err != nil {
 			return err
 		}

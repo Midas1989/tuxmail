@@ -32,7 +32,7 @@ type SMTPFactory struct {
 
 // ExtraSMTPSecretRef is the account extra holding a dedicated secret
 // reference for the outgoing server (default: Account.SecretRef).
-const ExtraSMTPSecretRef = "smtp_secret_ref"
+const ExtraSMTPSecretRef = "smtp_secret_ref" // #nosec G101 -- name of a secret reference, not a secret
 
 // Transport implements TransportFactory.
 func (f SMTPFactory) Transport(ctx context.Context, account domain.Account) (domain.Transport, error) {

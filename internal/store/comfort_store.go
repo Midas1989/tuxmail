@@ -80,12 +80,12 @@ func (s *Store) SpamTokenCounts(ctx context.Context, hashes []int64) (map[int64]
 			var h int64
 			var c SpamCount
 			if err := rows.Scan(&h, &c.Spam, &c.Ham); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return nil, err
 			}
 			out[h] = c
 		}
-		rows.Close()
+		_ = rows.Close()
 		if err := rows.Err(); err != nil {
 			return nil, err
 		}
@@ -157,7 +157,7 @@ func (s *Store) CategoryCounts(ctx context.Context, tokens []string) (map[string
 			var c, t string
 			var n int
 			if err := rows.Scan(&c, &t, &n); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return nil, nil, err
 			}
 			if counts[c] == nil {
@@ -165,7 +165,7 @@ func (s *Store) CategoryCounts(ctx context.Context, tokens []string) (map[string
 			}
 			counts[c][t] = n
 		}
-		rows.Close()
+		_ = rows.Close()
 	}
 	docs := map[string]int{}
 	rows, err := s.q(ctx).QueryContext(ctx, `SELECT key, value FROM comfort_kv WHERE key LIKE 'category.docs.%'`)

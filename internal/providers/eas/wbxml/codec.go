@@ -136,7 +136,7 @@ func (e *encoder) node(n *Node, depth int) error {
 
 func (e *encoder) opaque(data []byte) {
 	e.buf.WriteByte(tokOpaque)
-	writeMBUint(&e.buf, uint32(len(data)))
+	writeMBUint(&e.buf, uint32(len(data))) // #nosec G115 -- opaque WBXML body of an own request, far below 4 GiB
 	e.buf.Write(data)
 }
 
@@ -234,7 +234,7 @@ func (d *decoder) document() (*Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	if uint64(n) > uint64(len(d.data)-d.pos) {
+	if uint64(n) > uint64(len(d.data)-d.pos) { // #nosec G115 -- pos <= len(data), so the difference is not negative
 		return nil, ErrTruncated
 	}
 	d.strtb = d.data[d.pos : d.pos+int(n)]
@@ -351,7 +351,7 @@ func (d *decoder) content(n *Node, depth int) error {
 			if err != nil {
 				return err
 			}
-			if uint64(l) > uint64(len(d.data)-d.pos) {
+			if uint64(l) > uint64(len(d.data)-d.pos) { // #nosec G115 -- pos <= len(data), so the difference is not negative
 				return ErrTruncated
 			}
 			n.Opaque = append(n.Opaque, d.data[d.pos:d.pos+int(l)]...)

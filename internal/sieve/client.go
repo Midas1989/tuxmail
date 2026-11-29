@@ -112,40 +112,40 @@ func Dial(ctx context.Context, cfg Config) (*Client, error) {
 	if cfg.TLS == domain.TLSImplicit {
 		tc := tls.Client(nc, tcfg)
 		if err := tc.HandshakeContext(ctx); err != nil {
-			nc.Close()
+			_ = nc.Close()
 			return nil, fmt.Errorf("managesieve: TLS: %w", err)
 		}
 		c.nc, c.tls = tc, true
 	}
 	c.r, c.w = bufio.NewReader(c.nc), bufio.NewWriter(c.nc)
 	if err := c.readCaps(); err != nil {
-		c.nc.Close()
+		_ = c.nc.Close()
 		return nil, fmt.Errorf("managesieve: greeting: %w", err)
 	}
 	if cfg.TLS == domain.TLSStartTLS {
 		if !c.HasCap("STARTTLS") {
-			c.nc.Close()
+			_ = c.nc.Close()
 			return nil, errors.New("managesieve: server does not offer STARTTLS")
 		}
 		if _, err := c.simple("STARTTLS"); err != nil {
-			c.nc.Close()
+			_ = c.nc.Close()
 			return nil, err
 		}
 		tc := tls.Client(c.nc, tcfg)
 		if err := tc.HandshakeContext(ctx); err != nil {
-			c.nc.Close()
+			_ = c.nc.Close()
 			return nil, fmt.Errorf("managesieve: TLS: %w", err)
 		}
 		c.nc, c.tls = tc, true
 		c.r, c.w = bufio.NewReader(tc), bufio.NewWriter(tc)
 		// RFC 5804 2.2: the server re-sends its capabilities after STARTTLS.
 		if err := c.readCaps(); err != nil {
-			c.nc.Close()
+			_ = c.nc.Close()
 			return nil, err
 		}
 	}
 	if err := c.auth(ctx, cfg); err != nil {
-		c.nc.Close()
+		_ = c.nc.Close()
 		return nil, err
 	}
 	return c, nil

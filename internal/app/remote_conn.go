@@ -376,7 +376,7 @@ func (a *App) connDo(ctx context.Context, base, method, pathQuery string, hdr ht
 	if body != nil {
 		rd = bytes.NewReader(body)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, base+pathQuery, rd)
+	req, err := http.NewRequestWithContext(ctx, method, base+pathQuery, rd) // #nosec G704 -- base is the remote server the user configured themselves
 	if err != nil {
 		return nil, err
 	}
@@ -388,7 +388,7 @@ func (a *App) connDo(ctx context.Context, base, method, pathQuery string, hdr ht
 	}
 	timer := time.AfterFunc(wait, cancel)
 	defer timer.Stop()
-	res, err := (&http.Client{Transport: a.opts.HTTPClient.Transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(req)
+	res, err := (&http.Client{Transport: a.opts.HTTPClient.Transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(req) // #nosec G704 -- base is the remote server the user configured themselves
 	if err != nil {
 		var ue *url.Error
 		if errors.As(err, &ue) {

@@ -95,6 +95,7 @@ func (s *Service) Assignments(ctx context.Context, mailboxID int64, convIDs []in
 		for _, id := range chunk {
 			args = append(args, id)
 		}
+		// #nosec G202 -- only fixed column names and generated ? placeholders are concatenated; values are bound
 		rows, err := s.db.QueryContext(ctx, `SELECT `+assignmentCols+` FROM team_conversations a WHERE a.mailbox_id = ?
 			AND a.conversation_id IN (`+strings.TrimSuffix(strings.Repeat("?,", len(chunk)), ",")+`)`, args...)
 		if err != nil {
@@ -104,12 +105,12 @@ func (s *Service) Assignments(ctx context.Context, mailboxID int64, convIDs []in
 		for rows.Next() {
 			a, err := scanAssignment(rows)
 			if err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return nil, err
 			}
 			list = append(list, a)
 		}
-		rows.Close()
+		_ = rows.Close()
 		s.resolveNames(ctx, list)
 		for _, a := range list {
 			out[a.ConversationID] = a
@@ -352,6 +353,7 @@ func (s *Service) ViewIDs(ctx context.Context, userID, mailboxID int64, view str
 	default:
 		return nil, false, nil
 	}
+	// #nosec G202 -- only fixed column names and generated ? placeholders are concatenated; values are bound
 	rows, err := s.db.QueryContext(ctx, `SELECT conversation_id FROM team_conversations WHERE mailbox_id = ? AND `+q+
 		` ORDER BY updated_at DESC`, args...)
 	if err != nil {
@@ -500,13 +502,13 @@ func (s *Service) Comments(ctx context.Context, mailboxID, convID int64) ([]Comm
 		var at int64
 		var ed sql.NullInt64
 		if err := rows.Scan(&c.ID, &c.AuthorID, &c.AuthorName, &c.Body, &at, &ed); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		c.CreatedAt, c.EditedAt = time.Unix(at, 0).UTC(), ptime(ed)
 		out = append(out, c)
 	}
-	rows.Close()
+	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -521,7 +523,7 @@ func (s *Service) Comments(ctx context.Context, mailboxID, convID int64) ([]Comm
 				out[i].Mentions = append(out[i].Mentions, uid)
 			}
 		}
-		r.Close()
+		_ = r.Close()
 	}
 	return out, nil
 }
@@ -654,7 +656,7 @@ func (s *Service) Drafts(ctx context.Context, userID, mailboxID, convID int64) (
 		var body string
 		var at int64
 		if err := rows.Scan(&d.UserID, &body, &at); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		d.UpdatedAt = time.Unix(at, 0).UTC()
@@ -663,7 +665,7 @@ func (s *Service) Drafts(ctx context.Context, userID, mailboxID, convID int64) (
 		}
 		out = append(out, d)
 	}
-	rows.Close()
+	_ = rows.Close()
 	for i := range out {
 		if u, err := s.dir.User(ctx, out[i].UserID); err == nil {
 			out[i].UserName = u.Name()
@@ -769,7 +771,7 @@ func withTx(ctx context.Context, db *sql.DB, fn func(tx *sql.Tx) error) error {
 		return err
 	}
 	if err := fn(tx); err != nil {
-		tx.Rollback()
+		_ = tx.Rollback()
 		return err
 	}
 	return tx.Commit()

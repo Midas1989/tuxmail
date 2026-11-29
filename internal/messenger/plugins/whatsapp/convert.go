@@ -5,6 +5,7 @@ package whatsapp
 import (
 	"encoding/base64"
 	"encoding/json"
+	"math"
 	"strings"
 
 	"go.mau.fi/whatsmeow"
@@ -125,21 +126,30 @@ func ftoa(f float64) string {
 	return string(b)
 }
 
+// fileSize converts a file length announced by the peer to int64; values
+// that do not fit are clamped instead of wrapping to a negative size.
+func fileSize(n uint64) int64 {
+	if n > math.MaxInt64 {
+		return math.MaxInt64
+	}
+	return int64(n) // #nosec G115 -- checked against MaxInt64 above
+}
+
 // mediaOf returns the media of a message.
 func mediaOf(m *waE2E.Message) *wire.Media {
 	ref := func(dm whatsmeow.DownloadableMessage, t whatsmeow.MediaType, length uint64) string {
 		return mediaRef{DirectPath: dm.GetDirectPath(), EncSHA256: dm.GetFileEncSHA256(), SHA256: dm.GetFileSHA256(), MediaKey: dm.GetMediaKey(),
-			Length: int(length), Type: string(t), MMSType: mmsType(t)}.encode()
+			Length: int(fileSize(length)), Type: string(t), MMSType: mmsType(t)}.encode() // #nosec G115 -- Length is informational, int is 64 bit on all supported targets
 	}
 	switch {
 	case m.GetImageMessage() != nil:
 		v := m.GetImageMessage()
 		return &wire.Media{Ref: ref(v, whatsmeow.MediaImage, v.GetFileLength()), MIMEType: v.GetMimetype(), Name: "image" + ext(v.GetMimetype()),
-			Size: int64(v.GetFileLength())}
+			Size: fileSize(v.GetFileLength())}
 	case m.GetVideoMessage() != nil:
 		v := m.GetVideoMessage()
 		return &wire.Media{Ref: ref(v, whatsmeow.MediaVideo, v.GetFileLength()), MIMEType: v.GetMimetype(), Name: "video" + ext(v.GetMimetype()),
-			Size: int64(v.GetFileLength()), DurationSec: float64(v.GetSeconds())}
+			Size: fileSize(v.GetFileLength()), DurationSec: float64(v.GetSeconds())}
 	case m.GetAudioMessage() != nil:
 		v := m.GetAudioMessage()
 		name := "audio" + ext(v.GetMimetype())
@@ -147,18 +157,18 @@ func mediaOf(m *waE2E.Message) *wire.Media {
 			name = "voice" + ext(v.GetMimetype())
 		}
 		return &wire.Media{Ref: ref(v, whatsmeow.MediaAudio, v.GetFileLength()), MIMEType: v.GetMimetype(), Name: name,
-			Size: int64(v.GetFileLength()), DurationSec: float64(v.GetSeconds())}
+			Size: fileSize(v.GetFileLength()), DurationSec: float64(v.GetSeconds())}
 	case m.GetDocumentMessage() != nil:
 		v := m.GetDocumentMessage()
 		name := v.GetFileName()
 		if name == "" {
 			name = v.GetTitle()
 		}
-		return &wire.Media{Ref: ref(v, whatsmeow.MediaDocument, v.GetFileLength()), MIMEType: v.GetMimetype(), Name: name, Size: int64(v.GetFileLength())}
+		return &wire.Media{Ref: ref(v, whatsmeow.MediaDocument, v.GetFileLength()), MIMEType: v.GetMimetype(), Name: name, Size: fileSize(v.GetFileLength())}
 	case m.GetStickerMessage() != nil:
 		v := m.GetStickerMessage()
 		return &wire.Media{Ref: ref(v, whatsmeow.MediaImage, v.GetFileLength()), MIMEType: v.GetMimetype(), Name: "sticker.webp",
-			Size: int64(v.GetFileLength())}
+			Size: fileSize(v.GetFileLength())}
 	}
 	return nil
 }

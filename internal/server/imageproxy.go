@@ -34,7 +34,7 @@ func (s *Server) imageProxyKey() []byte {
 	if k, ok := proxyKeyCache[path]; ok {
 		return k
 	}
-	if b, err := os.ReadFile(path); err == nil {
+	if b, err := os.ReadFile(path); err == nil { // #nosec G304 -- key file in TuxMail's own data directory
 		if k, err := hex.DecodeString(strings.TrimSpace(string(b))); err == nil && len(k) >= 32 {
 			proxyKeyCache[path] = k
 			return k

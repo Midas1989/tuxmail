@@ -364,7 +364,7 @@ func (s *Store) AggregateConversations(ctx context.Context, q ConvQuery) ([]Conv
 			var unread, n int
 			var accs sql.NullString
 			if err := rows.Scan(&id, &last, &unread, &n, &accs); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return nil, err
 			}
 			a := get(id)
@@ -398,7 +398,7 @@ func (s *Store) AggregateConversations(ctx context.Context, q ConvQuery) ([]Conv
 			var accs, chans sql.NullString
 			var group bool
 			if err := rows.Scan(&id, &last, &unread, &n, &accs, &chans, &group); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return nil, err
 			}
 			a := get(id)

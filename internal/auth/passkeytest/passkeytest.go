@@ -96,7 +96,7 @@ func head(major byte, n uint64) []byte {
 	case n < 256:
 		return []byte{major<<5 | 24, byte(n)}
 	case n < 65536:
-		return []byte{major<<5 | 25, byte(n >> 8), byte(n)}
+		return []byte{major<<5 | 25, byte(n >> 8), byte(n)} // #nosec G115 -- n < 65536 checked by the switch case
 	default:
 		panic("passkeytest: cbor value too large")
 	}
@@ -190,7 +190,7 @@ func (a *Authenticator) Create(options []byte) []byte {
 	a.UserHandle = unb64(o.User.ID)
 	cose := a.coseKey()
 	authData := cat(a.rpHash(), []byte{a.flags(true)}, counter(a.SignCount), a.AAGUID[:],
-		[]byte{byte(len(a.CredentialID) >> 8), byte(len(a.CredentialID))}, a.CredentialID, cose)
+		[]byte{byte(len(a.CredentialID) >> 8), byte(len(a.CredentialID))}, a.CredentialID, cose) // #nosec G115 -- test authenticator, credential ID is a few bytes; split into two bytes on purpose
 	attObj := cat(head(5, 3),
 		cborText("fmt"), cborText("none"),
 		cborText("attStmt"), head(5, 0),

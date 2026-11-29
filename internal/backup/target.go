@@ -78,7 +78,7 @@ func (t LocalTarget) Put(ctx context.Context, name string, r io.Reader) error {
 		err = os.Rename(f.Name(), filepath.Join(t.Dir, name))
 	}
 	if err != nil {
-		os.Remove(f.Name())
+		_ = os.Remove(f.Name())
 	}
 	return err
 }
@@ -88,7 +88,7 @@ func (t LocalTarget) Get(_ context.Context, name string) (io.ReadCloser, error) 
 	if err := validName(name); err != nil {
 		return nil, err
 	}
-	return os.Open(filepath.Join(t.Dir, name))
+	return os.Open(filepath.Join(t.Dir, name)) // #nosec G304 -- name checked by validName, joined to the configured target directory
 }
 
 // List implements Target.
@@ -183,7 +183,7 @@ func (t WebDAVTarget) Put(ctx context.Context, name string, r io.Reader) error {
 		return err
 	}
 	if resp, err := t.do(ctx, "MKCOL", "", nil, nil); err == nil {
-		resp.Body.Close() // 201 created, 405 exists
+		_ = resp.Body.Close() // 201 created, 405 exists
 	}
 	resp, err := t.do(ctx, http.MethodPut, name, r, map[string]string{"Content-Type": "application/octet-stream"})
 	if err != nil {

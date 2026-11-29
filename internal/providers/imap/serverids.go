@@ -82,7 +82,7 @@ func (p *Provider) dialIDConn(ctx context.Context) (*idConn, error) {
 	ok := false
 	defer func() {
 		if !ok {
-			conn.Close()
+			_ = conn.Close()
 		}
 	}()
 	stop := ic.guard(ctx)
@@ -127,13 +127,13 @@ func (p *Provider) dialIDConn(ctx context.Context) (*idConn, error) {
 // guard closes the connection when ctx ends; the returned func disarms it.
 func (ic *idConn) guard(ctx context.Context) func() bool {
 	conn := ic.conn
-	return context.AfterFunc(ctx, func() { conn.Close() })
+	return context.AfterFunc(ctx, func() { _ = conn.Close() })
 }
 
 func (ic *idConn) close() {
 	_ = ic.conn.SetDeadline(time.Now().Add(2 * time.Second))
 	_, _ = ic.cmd("LOGOUT")
-	ic.conn.Close()
+	_ = ic.conn.Close()
 }
 
 const (
@@ -410,7 +410,7 @@ func encodeMailboxUTF7(s string) string {
 		u := utf16.Encode(pending)
 		b := make([]byte, 0, 2*len(u))
 		for _, c := range u {
-			b = append(b, byte(c>>8), byte(c))
+			b = append(b, byte(c>>8), byte(c)) // #nosec G115 -- splits a UTF-16 unit into two bytes on purpose
 		}
 		sb.WriteByte('&')
 		sb.WriteString(enc.EncodeToString(b))

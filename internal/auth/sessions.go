@@ -166,7 +166,7 @@ func (s *Service) Authenticate(ctx context.Context, token, ip string) (*Session,
 		ended = s.webSessionEnded(now, sess.CreatedAt, sess.LastActiveAt, sess.ExpiresAt)
 	}
 	if ended {
-		s.db.ExecContext(ctx, `DELETE FROM sessions WHERE id = ?`, sess.ID)
+		_, _ = s.db.ExecContext(ctx, `DELETE FROM sessions WHERE id = ?`, sess.ID)
 		return nil, nil, ErrNotFound
 	}
 	u, err := s.GetUser(ctx, sess.UserID)
@@ -186,12 +186,12 @@ func (s *Service) Authenticate(ctx context.Context, token, ip string) (*Session,
 		if ip == "" {
 			ip = sess.IP
 		}
-		s.db.ExecContext(ctx, `UPDATE sessions SET last_seen_at = ?, ip = ? WHERE id = ?`, now.Unix(), ip, sess.ID)
+		_, _ = s.db.ExecContext(ctx, `UPDATE sessions SET last_seen_at = ?, ip = ? WHERE id = ?`, now.Unix(), ip, sess.ID)
 		sess.LastSeenAt, sess.IP = now, ip
 	}
 	// Written rarely, but often enough for a short idle limit not to end active sessions.
 	if isUserActivity(ctx) && now.Sub(sess.LastActiveAt) >= min(time.Minute, s.cfg.Auth.EffectiveIdleTimeout()/10) {
-		s.db.ExecContext(ctx, `UPDATE sessions SET last_active_at = ? WHERE id = ?`, now.Unix(), sess.ID)
+		_, _ = s.db.ExecContext(ctx, `UPDATE sessions SET last_active_at = ? WHERE id = ?`, now.Unix(), sess.ID)
 		sess.LastActiveAt = now
 	}
 	return sess, u, nil

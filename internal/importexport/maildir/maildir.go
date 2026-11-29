@@ -214,7 +214,7 @@ func (s *Source) Walk(ctx context.Context, fn func(ie.Message) error) error {
 }
 
 func readLimited(p string) ([]byte, error) {
-	f, err := os.Open(p)
+	f, err := os.Open(p) // #nosec G304 -- path of the user's own import file (desktop) or confined to the upload (server mode)
 	if err != nil {
 		return nil, err
 	}
@@ -303,7 +303,7 @@ func (w *Writer) Write(_ context.Context, m ie.Message) error {
 	}
 	dst := filepath.Join(dir, "cur", name+infoSep()+Info(m.Flags))
 	if err := os.Rename(tmp, dst); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return err
 	}
 	if !m.Received.IsZero() {

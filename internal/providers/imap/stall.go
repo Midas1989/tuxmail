@@ -92,7 +92,7 @@ func guardStall(conn *activityConn, d time.Duration) (stop func() (fired bool)) 
 				g.mu.Lock()
 				if !g.stopped {
 					g.fired = true
-					conn.Close() // unblocks the reader; the pending command fails
+					_ = conn.Close() // unblocks the reader; the pending command fails
 				}
 				g.mu.Unlock()
 				return

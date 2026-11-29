@@ -214,7 +214,7 @@ func (n *Notifier) Subscribe(ctx context.Context, c *Client, resource string) (<
 	n.mu.Lock()
 	n.subs[resp.ID] = s
 	n.mu.Unlock()
-	go func() {
+	go func() { // #nosec G118 -- subscription renewal runs until its ctx ends; the clean-up after that needs a fresh context with a 10 s timeout
 		t := time.NewTicker(life * 3 / 4)
 		defer t.Stop()
 		for {
@@ -242,7 +242,7 @@ func (n *Notifier) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if tok := r.URL.Query().Get("validationToken"); tok != "" {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		_, _ = io.WriteString(w, tok)
+		_, _ = io.WriteString(w, tok) // #nosec G705 -- echoes the Graph validationToken as text/plain with nosniff; required by the subscription handshake
 		return
 	}
 	var body struct {

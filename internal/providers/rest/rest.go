@@ -198,7 +198,7 @@ func (c *Client) Raw(ctx context.Context, rq Request) (*http.Response, error) {
 			return resp, nil
 		}
 		data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		switch {
 		case resp.StatusCode == http.StatusUnauthorized && !refreshed && c.Tokens != nil:
 			if inv, ok := c.Tokens.(Invalidator); ok {

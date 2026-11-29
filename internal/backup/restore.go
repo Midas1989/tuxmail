@@ -69,7 +69,7 @@ type Source struct {
 
 // FileSource opens a local archive file.
 func FileSource(p string) Source {
-	return Source{Name: filepath.Base(p), Open: func() (io.ReadCloser, error) { return os.Open(p) }}
+	return Source{Name: filepath.Base(p), Open: func() (io.ReadCloser, error) { return os.Open(p) }} // #nosec G304 -- backup file chosen by the user
 }
 
 // Extract unpacks and verifies an archive and, for incremental archives,
@@ -81,7 +81,7 @@ func Extract(ctx context.Context, src Source, passphrase string, bases []Source,
 	}
 	ex := &Extracted{Dir: dir}
 	fail := func(err error) (*Extracted, error) {
-		os.RemoveAll(dir)
+		_ = os.RemoveAll(dir)
 		return nil, err
 	}
 	m, err := extractOne(ctx, src, passphrase, dir, true)
@@ -337,7 +337,7 @@ func writeEntry(dst string, ar *reader, size, entryMax int64, l *extractLimits) 
 	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	f, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600) // #nosec G304 -- entry name was checked with IsLocal and is joined to the temporary extraction directory
 	if err != nil {
 		return err
 	}
@@ -477,14 +477,14 @@ func restoreReplace(ctx context.Context, ex *Extracted, opts RestoreOptions, res
 	}
 	if len(opts.Accounts) > 0 {
 		if _, err := src.DB().ExecContext(ctx, `DELETE FROM accounts WHERE id NOT IN (`+placeholders(len(opts.Accounts))+`)`, idArgs(opts.Accounts)...); err != nil {
-			src.Close()
+			_ = src.Close()
 			return err
 		}
 	}
 	if opts.ConfigOnly {
 		for _, q := range []string{`DELETE FROM messages`, `DELETE FROM chats`, `DELETE FROM cal_objects`, `DELETE FROM contacts`, `DELETE FROM conversations`} {
 			if _, err := src.DB().ExecContext(ctx, q); err != nil {
-				src.Close()
+				_ = src.Close()
 				return err
 			}
 		}
@@ -494,10 +494,10 @@ func restoreReplace(ctx context.Context, ex *Extracted, opts RestoreOptions, res
 	_ = src.DB().QueryRowContext(ctx, `SELECT COUNT(*) FROM messages`).Scan(&res.Messages)
 	prepared := filepath.Join(ex.Dir, "prepared.db")
 	if err := src.Backup(ctx, prepared); err != nil {
-		src.Close()
+		_ = src.Close()
 		return err
 	}
-	src.Close()
+	_ = src.Close()
 
 	dbPath := filepath.Join(opts.DataDir, "tuxmail.db")
 	if _, err := os.Stat(dbPath); err == nil {
@@ -507,7 +507,7 @@ func restoreReplace(ctx context.Context, ex *Extracted, opts RestoreOptions, res
 		}
 	}
 	for _, suffix := range []string{"-wal", "-shm"} {
-		os.Remove(dbPath + suffix)
+		_ = os.Remove(dbPath + suffix)
 	}
 	if err := moveFile(prepared, dbPath); err != nil {
 		return err
@@ -541,17 +541,17 @@ func moveFile(src, dst string) error {
 	if err := os.Rename(src, dst); err == nil {
 		return nil
 	}
-	in, err := os.Open(src)
+	in, err := os.Open(src) // #nosec G304 -- paths inside TuxMail's own temporary and data directories
 	if err != nil {
 		return err
 	}
 	defer in.Close()
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 -- paths inside TuxMail's own temporary and data directories
 	if err != nil {
 		return err
 	}
 	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
+		_ = out.Close()
 		return err
 	}
 	return out.Close()
@@ -568,7 +568,7 @@ func copyBlobs(from, to *blob.Store, hashes []string) (int, error) {
 			return n, err
 		}
 		_, err = to.Put(rc)
-		rc.Close()
+		_ = rc.Close()
 		if err != nil {
 			return n, err
 		}
@@ -747,7 +747,7 @@ func restoreMerge(ctx context.Context, ex *Extracted, opts RestoreOptions, res *
 				batch = append(batch, vals)
 			}
 		}
-		rows.Close()
+		_ = rows.Close()
 		for _, vals := range batch {
 			r, err := dst.DB().ExecContext(ctx, `INSERT OR IGNORE INTO `+q.table+`(`+q.cols+`) VALUES (`+placeholders(len(cols))+`)`, vals...)
 			if err == nil {

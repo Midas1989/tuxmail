@@ -374,7 +374,7 @@ func (c *Client) tusUpload(ctx context.Context, d *webdav.Client, p string, r io
 		return err
 	}
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusCreated {
 		return cloud.StatusError("tus create", resp.StatusCode, string(raw))
 	}
@@ -438,7 +438,7 @@ func tusPatch(ctx context.Context, d *webdav.Client, loc string, offset int64, d
 		return 0, err
 	}
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusOK {
 		return 0, cloud.StatusError("tus patch", resp.StatusCode, string(raw))
 	}
@@ -455,7 +455,7 @@ func tusOffset(ctx context.Context, d *webdav.Client, loc string) (int64, error)
 	if err != nil {
 		return 0, err
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode/100 != 2 {
 		return 0, cloud.StatusError("tus head", resp.StatusCode, "")
 	}

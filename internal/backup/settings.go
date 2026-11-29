@@ -356,7 +356,7 @@ func copySignatureImages(src, dst string, hashes []string) error {
 			return err
 		}
 		_, err = to.Put(r)
-		r.Close()
+		_ = r.Close()
 		if err != nil {
 			return err
 		}
@@ -407,12 +407,12 @@ func purgeTables(ctx context.Context, conn *sql.Conn, classes map[string]TableCl
 	for rows.Next() {
 		var name string
 		if err := rows.Scan(&name); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return err
 		}
 		tables = append(tables, name)
 	}
-	rows.Close()
+	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		return err
 	}
@@ -447,13 +447,13 @@ func purgeTables(ctx context.Context, conn *sql.Conn, classes map[string]TableCl
 		for rows.Next() {
 			var name, def string
 			if err := rows.Scan(&name, &def); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return err
 			}
 			names = append(names, name)
 			triggers = append(triggers, def)
 		}
-		rows.Close()
+		_ = rows.Close()
 		for _, name := range names {
 			if _, err := tx.ExecContext(ctx, `DROP TRIGGER `+quoteIdent(name)); err != nil {
 				return err
@@ -461,7 +461,7 @@ func purgeTables(ctx context.Context, conn *sql.Conn, classes map[string]TableCl
 		}
 	}
 	for _, name := range purge {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM `+quoteIdent(name)); err != nil {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM `+quoteIdent(name)); err != nil { // #nosec G202 -- table name is escaped with quoteIdent and comes from the schema, not from input
 			return fmt.Errorf("empty %s: %w", name, err)
 		}
 	}
@@ -506,7 +506,7 @@ func quoteIdent(name string) string { return `"` + strings.ReplaceAll(name, `"`,
 // copyPrivate copies one file, readable by the owner only. Files replaced by
 // rename (vault) are read consistently through the open handle.
 func copyPrivate(src, dst string) error {
-	in, err := os.Open(src)
+	in, err := os.Open(src) // #nosec G304 -- file in TuxMail's own data or backup directory
 	if err != nil {
 		return err
 	}
@@ -514,12 +514,12 @@ func copyPrivate(src, dst string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
 		return err
 	}
-	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) // #nosec G304 -- file in TuxMail's own data or backup directory
 	if err != nil {
 		return err
 	}
 	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
+		_ = out.Close()
 		return err
 	}
 	return out.Close()

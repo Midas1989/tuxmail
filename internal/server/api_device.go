@@ -442,6 +442,6 @@ func (s *Server) handleProvisioningSecrets(w http.ResponseWriter, r *http.Reques
 		s.writeAuthError(w, err)
 		return
 	}
-	s.auth.Audit(ctx, "provisioning.secrets", a.User.Username, true, "device="+a.Session.DeviceName)
+	_ = s.auth.Audit(ctx, "provisioning.secrets", a.User.Username, true, "device="+a.Session.DeviceName)
 	writeJSON(w, http.StatusOK, box)
 }

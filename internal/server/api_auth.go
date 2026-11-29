@@ -102,7 +102,7 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request, a *authInf
 	}
 	s.streams.revokeSession(a.User.ID, a.Session.ID)
 	s.apps.lockPGP(a.User.ID)
-	s.auth.Audit(r.Context(), "logout", a.User.Username, true, "")
+	_ = s.auth.Audit(r.Context(), "logout", a.User.Username, true, "")
 	if !a.Bearer {
 		s.setCookie(w, sessionCookie, "", -1, true, http.SameSiteLaxMode)
 		s.setCookie(w, csrfCookie, randomToken(), 0, false, http.SameSiteStrictMode)
@@ -415,7 +415,7 @@ func (s *Server) handleOIDCLogin(w http.ResponseWriter, r *http.Request) {
 	// Bind the flow to this browser: the callback must present the same state.
 	pu, _ := url.Parse(u)
 	s.setCookie(w, oidcCookie, pu.Query().Get("state"), 10*time.Minute, true, http.SameSiteLaxMode)
-	http.Redirect(w, r, u, http.StatusFound)
+	http.Redirect(w, r, u, http.StatusFound) // #nosec G710 -- target is the authorize URL of the operator-configured OIDC provider
 }
 
 func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
@@ -436,7 +436,7 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err == nil && res == nil { // a device approval (api_device_passkey.go): no session
-		http.Redirect(w, r, ret, http.StatusFound)
+		http.Redirect(w, r, ret, http.StatusFound) // #nosec G710 -- ret is reduced to a local path by SafeReturnPath when the flow starts
 		return
 	}
 	if err != nil {
@@ -453,7 +453,7 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.startSession(w, res)
-	http.Redirect(w, r, ret, http.StatusFound)
+	http.Redirect(w, r, ret, http.StatusFound) // #nosec G710 -- ret is reduced to a local path by SafeReturnPath when the flow starts
 }
 
 func (s *Server) handleListSettings(w http.ResponseWriter, r *http.Request, a *authInfo) {
@@ -472,7 +472,7 @@ func (s *Server) handleGetSetting(w http.ResponseWriter, r *http.Request, a *aut
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Write(v)
+	_, _ = w.Write(v)
 }
 
 func (s *Server) handlePutSetting(w http.ResponseWriter, r *http.Request, a *authInfo) {

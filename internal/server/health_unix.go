@@ -12,5 +12,5 @@ func diskFreePercent(dir string) (int, bool) {
 	if err := syscall.Statfs(dir, &st); err != nil || st.Blocks == 0 {
 		return 0, false
 	}
-	return int(st.Bavail * 100 / st.Blocks), true
+	return int(st.Bavail * 100 / st.Blocks), true // #nosec G115 -- Bavail <= Blocks, so the result is at most 100
 }

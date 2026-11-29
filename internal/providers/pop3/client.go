@@ -62,7 +62,7 @@ func dial(ctx context.Context, dc dialConfig) (*conn, error) {
 	if dc.server.TLS == domain.TLSImplicit {
 		tc := tls.Client(nc, tcfg)
 		if err := handshake(ctx, tc); err != nil {
-			nc.Close()
+			_ = nc.Close()
 			return nil, err
 		}
 		nc, isTLS = tc, true
@@ -73,22 +73,22 @@ func dial(ctx context.Context, dc dialConfig) (*conn, error) {
 	stop := context.AfterFunc(ctx, func() { _ = nc.SetDeadline(time.Unix(1, 0)) })
 	defer stop()
 	if _, err := c.response(); err != nil {
-		c.nc.Close()
+		_ = c.nc.Close()
 		return nil, fmt.Errorf("pop3: greeting: %w", err)
 	}
 	_ = c.capa() // CAPA is optional (RFC 2449)
 	if dc.server.TLS == domain.TLSStartTLS {
 		if _, ok := c.caps["STLS"]; !ok && len(c.caps) > 0 {
-			c.nc.Close()
+			_ = c.nc.Close()
 			return nil, errors.New("pop3: server does not offer STLS")
 		}
 		if _, err := c.cmd("STLS"); err != nil {
-			c.nc.Close()
+			_ = c.nc.Close()
 			return nil, fmt.Errorf("pop3: STLS: %w", err)
 		}
 		tc := tls.Client(c.nc, tcfg)
 		if err := handshake(ctx, tc); err != nil {
-			c.nc.Close()
+			_ = c.nc.Close()
 			return nil, err
 		}
 		c.nc, c.r, c.w, c.tls = tc, bufio.NewReader(tc), bufio.NewWriter(tc), true
@@ -229,7 +229,7 @@ func (c *conn) multiLimited(limit int64, maxLines int) ([]byte, error) {
 		seen += int64(len(line)) + 2
 		if over {
 			if seen > limit+maxDrain {
-				c.nc.Close()
+				_ = c.nc.Close()
 				return nil, fmt.Errorf("pop3: response larger than %d bytes", limit)
 			}
 			continue
@@ -237,7 +237,7 @@ func (c *conn) multiLimited(limit int64, maxLines int) ([]byte, error) {
 		if maxLines > 0 && lines > maxLines {
 			// The line count is exceeded without a byte limit to drain
 			// against: give up on this connection right away.
-			c.nc.Close()
+			_ = c.nc.Close()
 			return nil, fmt.Errorf("pop3: response longer than %d lines", maxLines)
 		}
 		if strings.HasPrefix(line, ".") {
@@ -420,7 +420,7 @@ func (c *conn) noop() error {
 // quit ends the session; deletions are committed (UPDATE state).
 func (c *conn) quit() error {
 	_, err := c.cmd("QUIT")
-	c.nc.Close()
+	_ = c.nc.Close()
 	return err
 }
 

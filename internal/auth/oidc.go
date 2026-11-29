@@ -146,7 +146,7 @@ func (s *Service) OIDCCallback(ctx context.Context, state, code string, ci Clien
 	if err != nil {
 		return nil, "", err
 	}
-	s.db.ExecContext(ctx, `DELETE FROM oidc_states WHERE state_hash = ?`, h)
+	_, _ = s.db.ExecContext(ctx, `DELETE FROM oidc_states WHERE state_hash = ?`, h)
 	if s.now().Unix() >= exp {
 		return nil, "", ErrOIDCState
 	}
@@ -180,12 +180,12 @@ func (s *Service) OIDCCallback(ctx context.Context, state, code string, ci Clien
 	groups := claimStrings(all[s.cfg.Auth.OIDC.GroupsClaim])
 	u, err := s.provisionOIDCUser(ctx, c.issuer, cl, groups)
 	if err != nil {
-		s.Audit(WithActor(ctx, Actor{Name: cl.PreferredUsername, IP: ci.IP}), "login.oidc", cl.Subject, false, err.Error())
+		_ = s.Audit(WithActor(ctx, Actor{Name: cl.PreferredUsername, IP: ci.IP}), "login.oidc", cl.Subject, false, err.Error())
 		return nil, "", err
 	}
 	ctx = WithActor(ctx, Actor{UserID: u.ID, Name: u.Username, IP: ci.IP})
 	if u.Disabled {
-		s.Audit(ctx, "login.oidc", u.Username, false, "disabled")
+		_ = s.Audit(ctx, "login.oidc", u.Username, false, "disabled")
 		return nil, "", ErrUserDisabled
 	}
 	res, err := s.finishLogin(ctx, u, KindWeb, MethodOIDC, true, ci)
@@ -264,10 +264,10 @@ func (s *Service) provisionOIDCUser(ctx context.Context, issuer string, cl oidcC
 	if name == "" {
 		name = u.DisplayName
 	}
-	s.db.ExecContext(ctx, `UPDATE users SET display_name = ? WHERE id = ?`, name, id)
+	_, _ = s.db.ExecContext(ctx, `UPDATE users SET display_name = ? WHERE id = ?`, name, id)
 	if cl.Email != "" && verified && !strings.EqualFold(cl.Email, u.Email) {
 		e := cl.Email
-		s.UpdateUser(ctx, id, UserUpdate{Email: &e}) // ignore conflicts with other users
+		_, _ = s.UpdateUser(ctx, id, UserUpdate{Email: &e}) // ignore conflicts with other users
 	}
 	return s.GetUser(ctx, id)
 }

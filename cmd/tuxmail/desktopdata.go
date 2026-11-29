@@ -67,7 +67,7 @@ func resolveDataDir(flagDir string, forcePortable bool, exe string) (dataLocatio
 }
 
 func exists(p string) bool {
-	_, err := os.Stat(p)
+	_, err := os.Stat(p) // #nosec G703 -- CLI; path given by the user on their own command line
 	return err == nil
 }
 
@@ -251,7 +251,7 @@ func openDesktopApp(ctx context.Context, loc dataLocation, log *slog.Logger, wit
 	}
 	a, err := app.New(ctx, opts)
 	if err != nil {
-		st.Close()
+		_ = st.Close()
 		return nil, nil, fmt.Errorf("open application: %w", err)
 	}
 	return a, st, nil

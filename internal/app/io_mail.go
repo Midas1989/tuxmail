@@ -695,7 +695,7 @@ func (a *App) StartExport(ctx context.Context, req ExportRequest) (IOJob, error)
 			}
 		}
 		if err != nil {
-			os.Remove(out)
+			_ = os.Remove(out)
 			return err
 		}
 		if tok != "" {
@@ -748,8 +748,8 @@ func (a *App) exportMail(ctx context.Context, j *ioJob, req ExportRequest, out s
 	cache := map[int64][]string{}
 	for i, id := range ids {
 		if err := ctx.Err(); err != nil {
-			sink.Close()
-			cleanup()
+			_ = sink.Close()
+			_ = cleanup()
 			return err
 		}
 		m, err := a.st.GetMessage(ctx, id)
@@ -772,7 +772,7 @@ func (a *App) exportMail(ctx context.Context, j *ioJob, req ExportRequest, out s
 		j.update(func(x *IOJob) { x.Done = i + 1 })
 	}
 	if err := sink.Close(); err != nil {
-		cleanup()
+		_ = cleanup()
 		return err
 	}
 	return cleanup()
@@ -785,7 +785,7 @@ func (a *App) exportMail(ctx context.Context, j *ioJob, req ExportRequest, out s
 // file is tightened to 0600 as well (best effort; not all file systems have
 // permissions).
 func createPrivate(path string) (*os.File, error) {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600) // #nosec G304 -- export target of the desktop user's own choice, in server mode a file in TuxMail's export directory
 	if err != nil {
 		return nil, err
 	}

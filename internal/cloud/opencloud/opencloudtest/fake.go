@@ -303,7 +303,7 @@ func (s *Server) tusPatch(w http.ResponseWriter, r *http.Request) {
 		f, err := s.fs[u.space].OpenFile(r.Context(), u.path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
 		if err == nil {
 			_, _ = f.Write(u.data)
-			f.Close()
+			_ = f.Close()
 		}
 	}
 	if s.FailNextPatch {

@@ -56,7 +56,7 @@ func materialize(ctx context.Context, as []compose.Attachment, blobs BlobResolve
 			return err
 		}
 		data, err := io.ReadAll(rc)
-		rc.Close()
+		_ = rc.Close()
 		if err != nil {
 			return fmt.Errorf("send: read attachment %q: %w", a.Filename, err)
 		}
@@ -92,7 +92,7 @@ func (s *Service) uploadCloud(ctx context.Context, req *Request, res *Result) ([
 			// Unknown size: buffer to report it in the link block.
 			data, err := io.ReadAll(rc)
 			if err != nil {
-				rc.Close()
+				_ = rc.Close()
 				return nil, err
 			}
 			size, body = int64(len(data)), bytes.NewReader(data)
@@ -105,7 +105,7 @@ func (s *Service) uploadCloud(ctx context.Context, req *Request, res *Result) ([
 			Name: f.Filename, ContentType: f.ContentType, Size: size, Body: body,
 			Subject: req.Draft.Subject, Expiry: expiry,
 		})
-		rc.Close()
+		_ = rc.Close()
 		if err != nil {
 			return nil, fmt.Errorf("send: upload %q: %w", f.Filename, err)
 		}

@@ -287,7 +287,7 @@ func Serve(ctx context.Context, p Plugin, r io.Reader, w io.Writer, log *slog.Lo
 			log.Warn("plugin shutdown", "err", serr)
 		}
 	}
-	s.conn.Close()
+	_ = s.conn.Close()
 	if errors.Is(err, wire.ErrClosed) {
 		err = nil
 	}

@@ -386,7 +386,7 @@ func (s *Store) ItemReactions(ctx context.Context, itemIDs []string) (map[string
 		for rows.Next() {
 			var id, e string
 			if err := rows.Scan(&id, &e); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return nil, err
 			}
 			out[id] = append(out[id], e)

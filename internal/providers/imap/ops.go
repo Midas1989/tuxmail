@@ -359,7 +359,7 @@ func (p *Provider) Append(ctx context.Context, folderRemoteID string, raw io.Rea
 		}
 		cmd := c.Append(folderRemoteID, int64(len(body)), &imap.AppendOptions{Flags: toIMAPFlags(flags)})
 		if _, err := cmd.Write(body); err != nil {
-			cmd.Close()
+			_ = cmd.Close()
 			return fmt.Errorf("imap: append: %w", err)
 		}
 		if err := cmd.Close(); err != nil {

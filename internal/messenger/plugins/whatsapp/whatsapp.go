@@ -82,7 +82,7 @@ func (p *Plugin) Init(ctx context.Context, env *sdk.Env) error {
 	p.mu.Unlock()
 	store.DeviceProps.Os = ptr("TuxMail")
 	// WhatsApp rejects outdated web versions: fetch the current one.
-	p.refreshVersion(ctx)
+	_ = p.refreshVersion(ctx)
 	dirs, err := env.AccountDirs()
 	if err != nil {
 		return err
@@ -111,12 +111,12 @@ func openDevice(ctx context.Context, dir string) (*sql.DB, *store.Device, error)
 	db.SetMaxOpenConns(1)
 	c := sqlstore.NewWithDB(db, "sqlite3", waLog.Noop)
 	if err := c.Upgrade(ctx); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, nil, fmt.Errorf("whatsmeow store: %w", err)
 	}
 	dev, err := c.GetFirstDevice(ctx)
 	if err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, nil, err
 	}
 	return db, dev, nil
@@ -189,7 +189,7 @@ func (p *Plugin) Connect(ctx context.Context, id string) error {
 		return err
 	}
 	if dev.ID == nil {
-		db.Close()
+		_ = db.Close()
 		return wire.Errorf(wire.CodeNotLinked, "whatsapp session is not paired")
 	}
 	cli := whatsmeow.NewClient(dev, waLog.Noop)
@@ -214,7 +214,7 @@ func (p *Plugin) closeSession(s *session) {
 		cli.Disconnect()
 	}
 	if db != nil {
-		db.Close()
+		_ = db.Close()
 	}
 }
 
@@ -347,7 +347,7 @@ func (p *Plugin) pairOnce(ctx context.Context, req wire.PairRequest, pr *sdk.Pai
 	cli := whatsmeow.NewClient(dev, waLog.Noop)
 	defer func() {
 		cli.Disconnect()
-		db.Close()
+		_ = db.Close()
 	}()
 	qr, err := cli.GetQRChannel(ctx)
 	if err != nil {

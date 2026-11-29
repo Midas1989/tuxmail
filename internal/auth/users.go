@@ -212,7 +212,7 @@ func (s *Service) CreateUser(ctx context.Context, nu NewUser) (*User, error) {
 	if err := os.MkdirAll(s.UserDir(id), 0o700); err != nil {
 		return nil, fmt.Errorf("auth: create user dir: %w", err)
 	}
-	s.Audit(ctx, "user.create", nu.Username, true, "role="+string(nu.Role))
+	_ = s.Audit(ctx, "user.create", nu.Username, true, "role="+string(nu.Role))
 	return s.GetUser(ctx, id)
 }
 
@@ -290,7 +290,7 @@ func (s *Service) UpdateUser(ctx context.Context, id int64, up UserUpdate) (*Use
 	if err != nil {
 		return nil, err
 	}
-	s.Audit(ctx, "user.update", u.Username, true, "")
+	_ = s.Audit(ctx, "user.update", u.Username, true, "")
 	return s.GetUser(ctx, id)
 }
 
@@ -363,7 +363,7 @@ func (s *Service) UpdateOwnProfile(ctx context.Context, id int64, displayName st
 		return nil, err
 	}
 	// Names the field, not the value: the audit log records that, not what.
-	s.Audit(ctx, "user.update", u.Username, true, "displayName")
+	_ = s.Audit(ctx, "user.update", u.Username, true, "displayName")
 	return s.GetUser(ctx, id)
 }
 
@@ -445,7 +445,7 @@ func (s *Service) DeleteUser(ctx context.Context, id int64, removeData bool) err
 			err = os.RemoveAll(s.UserDir(id))
 		}
 	}
-	s.Audit(ctx, "user.delete", u.Username, err == nil, fmt.Sprintf("remove_data=%v", removeData))
+	_ = s.Audit(ctx, "user.delete", u.Username, err == nil, fmt.Sprintf("remove_data=%v", removeData))
 	return err
 }
 
@@ -499,7 +499,7 @@ func (s *Service) SetFirstPassword(ctx context.Context, id int64, next string, s
 		return err
 	}
 	deny := func(reason string, err error) error {
-		s.Audit(ctx, "user.set_first_password", u.Username, false, reason)
+		_ = s.Audit(ctx, "user.set_first_password", u.Username, false, reason)
 		return err
 	}
 	if u.passwordHash != "" {
@@ -526,7 +526,7 @@ func (s *Service) SetFirstPassword(ctx context.Context, id int64, next string, s
 		return deny("password rejected: "+err.Error(), err)
 	}
 	s.ClearStepUp(ctx, id)
-	s.Audit(ctx, "user.set_first_password", u.Username, true, "reauth="+method)
+	_ = s.Audit(ctx, "user.set_first_password", u.Username, true, "reauth="+method)
 	return nil
 }
 
@@ -539,7 +539,7 @@ func (s *Service) ChangePassword(ctx context.Context, id int64, current, next st
 		return err
 	}
 	if u.passwordHash == "" {
-		s.Audit(ctx, "user.change_password", u.Username, false, "no local password; re-authentication required")
+		_ = s.Audit(ctx, "user.change_password", u.Username, false, "no local password; re-authentication required")
 		return fmt.Errorf("%w: set a first password with a second factor or a fresh identity-provider login", ErrReauthRequired)
 	}
 	if current == "" {
@@ -556,7 +556,7 @@ func (s *Service) ChangePassword(ctx context.Context, id int64, current, next st
 		ok, _, err := VerifyPassword(current, u.passwordHash, s.PasswordParams)
 		if err != nil || !ok {
 			s.recordFailure(ctx, stepUpKey(id), stepUpPolicy)
-			s.Audit(ctx, "user.change_password", u.Username, false, "wrong current password")
+			_ = s.Audit(ctx, "user.change_password", u.Username, false, "wrong current password")
 			return ErrInvalidCredentials
 		}
 	}
@@ -575,7 +575,7 @@ func (s *Service) auditUser(ctx context.Context, action string, id int64, err er
 	if err != nil {
 		details = strings.TrimSpace(details + " error=" + err.Error())
 	}
-	s.Audit(ctx, action, target, err == nil, details)
+	_ = s.Audit(ctx, action, target, err == nil, details)
 }
 
 func execOne(ctx context.Context, tx *sql.Tx, q string, args ...any) error {

@@ -36,7 +36,7 @@ func (s *Service) CreateGroup(ctx context.Context, name, description string) (*G
 		return nil, err
 	}
 	id, _ := res.LastInsertId()
-	s.Audit(ctx, "group.create", name, true, "")
+	_ = s.Audit(ctx, "group.create", name, true, "")
 	return s.GetGroup(ctx, id)
 }
 
@@ -92,12 +92,12 @@ func (s *Service) ListGroups(ctx context.Context) ([]*Group, error) {
 	for rows.Next() {
 		var id int64
 		if err := rows.Scan(&id); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		ids = append(ids, id)
 	}
-	rows.Close()
+	_ = rows.Close()
 	out := []*Group{}
 	for _, id := range ids {
 		g, err := s.GetGroup(ctx, id)
@@ -118,7 +118,7 @@ func (s *Service) DeleteGroup(ctx context.Context, id int64) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM groups WHERE id = ?`, id); err != nil {
 		return err
 	}
-	s.Audit(ctx, "group.delete", g.Name, true, "")
+	_ = s.Audit(ctx, "group.delete", g.Name, true, "")
 	return nil
 }
 
@@ -129,7 +129,7 @@ func (s *Service) AddGroupMember(ctx context.Context, groupID, userID int64) err
 		return ErrNotFound
 	}
 	if err == nil {
-		s.Audit(ctx, "group.add_member", fmt.Sprintf("group=%d user=%d", groupID, userID), true, "")
+		_ = s.Audit(ctx, "group.add_member", fmt.Sprintf("group=%d user=%d", groupID, userID), true, "")
 	}
 	return err
 }
@@ -138,7 +138,7 @@ func (s *Service) AddGroupMember(ctx context.Context, groupID, userID int64) err
 func (s *Service) RemoveGroupMember(ctx context.Context, groupID, userID int64) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM group_members WHERE group_id = ? AND user_id = ?`, groupID, userID)
 	if err == nil {
-		s.Audit(ctx, "group.remove_member", fmt.Sprintf("group=%d user=%d", groupID, userID), true, "")
+		_ = s.Audit(ctx, "group.remove_member", fmt.Sprintf("group=%d user=%d", groupID, userID), true, "")
 	}
 	return err
 }

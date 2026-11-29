@@ -557,7 +557,7 @@ func (s *supervisor) runOnce(m Manifest, stop chan struct{}) (crashed bool, err 
 	}()
 	cleanup := func() {
 		_ = proc.Kill()
-		conn.Close()
+		_ = conn.Close()
 		select {
 		case <-exited:
 		case <-time.After(5 * time.Second):

@@ -5,7 +5,7 @@ package pdf
 import (
 	"bytes"
 	"compress/zlib"
-	"crypto/md5"
+	"crypto/md5" // #nosec G501 -- MD5 only forms the document /ID of the PDF, no security function
 	"encoding/hex"
 	"fmt"
 	"sort"
@@ -154,8 +154,8 @@ func (d *document) addStream(dict string, data []byte, compress bool) int {
 	if compress {
 		var z bytes.Buffer
 		zw, _ := zlib.NewWriterLevel(&z, zlib.BestCompression)
-		zw.Write(data)
-		zw.Close()
+		_, _ = zw.Write(data)
+		_ = zw.Close()
 		data = z.Bytes()
 		dict += " /Filter /FlateDecode"
 	}
@@ -248,7 +248,7 @@ func (d *document) fontObjects(ff *fontFace) int {
 	sort.Ints(gids)
 	var w strings.Builder
 	for _, g := range gids {
-		fmt.Fprintf(&w, "%d [%d] ", g, ff.width[sfnt.GlyphIndex(g)])
+		fmt.Fprintf(&w, "%d [%d] ", g, ff.width[sfnt.GlyphIndex(g)]) // #nosec G115 -- g comes from the uint16 glyph index keys of ff.width
 	}
 	cid := d.add(fmt.Sprintf("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /%s /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor %d 0 R /DW 500 /W [%s] /CIDToGIDMap /Identity >>",
 		ff.name, desc, w.String()))
@@ -265,7 +265,7 @@ func (d *document) fontObjects(ff *fontFace) int {
 		fmt.Fprintf(&cm, "%d beginbfchar\n", end-i)
 		for _, g := range used[i:end] {
 			var u strings.Builder
-			for _, c := range utf16.Encode([]rune{ff.used[sfnt.GlyphIndex(g)]}) {
+			for _, c := range utf16.Encode([]rune{ff.used[sfnt.GlyphIndex(g)]}) { // #nosec G115 -- g comes from the uint16 glyph index keys of ff.used
 				fmt.Fprintf(&u, "%04X", c)
 			}
 			fmt.Fprintf(&cm, "<%04X> <%s>\n", g, u.String())
@@ -365,7 +365,7 @@ func (d *document) finish(meta Meta, files []EmbeddedFile) []byte {
 	for _, o := range offsets {
 		fmt.Fprintf(&out, "%010d 00000 n \n", o)
 	}
-	sum := md5.Sum(out.Bytes())
+	sum := md5.Sum(out.Bytes()) // #nosec G401 -- MD5 only forms the document /ID of the PDF, no security function
 	id := strings.ToUpper(hex.EncodeToString(sum[:]))
 	fmt.Fprintf(&out, "trailer\n<< /Size %d /Root %d 0 R /Info %d 0 R /ID [<%s> <%s>] >>\nstartxref\n%d\n%%%%EOF\n",
 		len(d.objs)+1, root, infoN, id, id, xref)

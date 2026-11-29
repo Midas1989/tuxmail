@@ -122,13 +122,13 @@ func (s *Service) sealAuditBacklog(ctx context.Context) error {
 		for rows.Next() {
 			r, err := scanAuditRow(rows)
 			if err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return err
 			}
 			todo = append(todo, r)
 		}
 		err = rows.Err()
-		rows.Close()
+		_ = rows.Close()
 		if err != nil {
 			return err
 		}

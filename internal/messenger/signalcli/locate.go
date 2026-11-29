@@ -96,7 +96,7 @@ func (c Command) Argv(args ...string) []string {
 // Exec returns an exec.Cmd running signal-cli with args. The process gets
 // no console window on Windows; arguments are passed without a shell.
 func (c Command) Exec(args ...string) *exec.Cmd {
-	cmd := exec.Command(c.Path, c.Argv(args...)...)
+	cmd := exec.Command(c.Path, c.Argv(args...)...) // #nosec G204 -- signal-cli found by Locate or configured by the operator; arguments are passed without a shell
 	if len(c.Env) > 0 {
 		cmd.Env = append(os.Environ(), c.Env...)
 	}
