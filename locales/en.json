@@ -4402,10 +4402,10 @@
       "locked": "Secret store locked"
     },
     "bar": {
-      "offline": "Offline: you see what was last loaded. New mails are sent when the connection is back.",
-      "offlineLocal": "Server not reachable. Your accounts keep working; settings will be synchronised later.",
+      "offline": "TuxMail server{host} not reachable: you see what was last loaded. New mails are sent when the connection is back.",
+      "offlineLocal": "TuxMail server{host} not reachable. Your mail accounts are not affected and keep working; settings will be synchronised later.",
       "expired": "Sign-in expired. Your local data is kept.",
-      "locked": "Secret store locked: unlock it to connect to the server again.",
+      "locked": "Secret store locked: unlock it to connect to the TuxMail server again.",
       "waiting": "{count} mails waiting",
       "waiting_one": "{count} mail waiting"
     },

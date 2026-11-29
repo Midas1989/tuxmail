@@ -4401,10 +4401,10 @@
       "locked": "Schlüsselspeicher gesperrt"
     },
     "bar": {
-      "offline": "Offline: Du siehst die zuletzt geladenen Inhalte. Neue Mails werden beim Wiederverbinden gesendet.",
-      "offlineLocal": "Server nicht erreichbar. Deine Konten laufen normal weiter, die Einstellungen werden später abgeglichen.",
+      "offline": "TuxMail-Server{host} nicht erreichbar: Du siehst die zuletzt geladenen Inhalte. Neue Mails werden beim Wiederverbinden gesendet.",
+      "offlineLocal": "TuxMail-Server{host} nicht erreichbar. Deine Mailkonten sind nicht betroffen und laufen normal weiter; Einstellungen werden später abgeglichen.",
       "expired": "Anmeldung abgelaufen. Deine lokalen Daten bleiben erhalten.",
-      "locked": "Schlüsselspeicher gesperrt: Entsperre ihn, um dich wieder mit dem Server zu verbinden.",
+      "locked": "Schlüsselspeicher gesperrt: Entsperre ihn, um dich wieder mit dem TuxMail-Server zu verbinden.",
       "waiting": "{count} Mails warten",
       "waiting_one": "{count} Mail wartet"
     },

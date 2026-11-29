@@ -9,6 +9,16 @@
   import { connection } from '../../state/connection.svelte';
   import { t } from '../../i18n/index.svelte';
 
+  // Name the TuxMail server (and its host), so the notice is not mistaken for
+  // an outage of a mail server: the mail accounts themselves keep working.
+  const host = $derived.by(() => {
+    try {
+      return connection.status.serverUrl ? ` (${new URL(connection.status.serverUrl).host})` : '';
+    } catch {
+      return '';
+    }
+  });
+
   const text = $derived.by(() => {
     const local = connection.status.mode === 'local';
     switch (connection.status.state) {
@@ -17,7 +27,7 @@
       case 'locked':
         return t('connection.bar.locked');
       default:
-        return local ? t('connection.bar.offlineLocal') : t('connection.bar.offline');
+        return local ? t('connection.bar.offlineLocal', { host }) : t('connection.bar.offline', { host });
     }
   });
 </script>

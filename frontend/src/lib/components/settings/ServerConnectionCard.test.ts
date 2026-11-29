@@ -222,8 +222,14 @@ describe('offline in the app', () => {
   it('the bar counts waiting mails', () => {
     globalConnection.status = { ...base, state: 'offline', outbox: [{ id: 'a', kind: 'send', state: 'pending', createdAt: '' }, { id: 'b', kind: 'action', state: 'pending', createdAt: '' }] };
     const bar = render(ConnectionBar, {} as never).querySelector('[data-testid="connection-bar"]')!;
-    expect(bar.textContent).toContain(en.connection.bar.offline);
+    expect(bar.textContent).toContain(en.connection.bar.offline.replace('{host}', ' (mail.example.de)'));
     expect(bar.textContent).toContain('1 mail waiting');
+  });
+  it('the bar names the TuxMail server, not the mail accounts (local mode)', () => {
+    globalConnection.status = { ...base, mode: 'local', state: 'offline' };
+    const bar = render(ConnectionBar, {} as never).querySelector('[data-testid="connection-bar"]')!;
+    expect(bar.textContent).toContain('TuxMail server (mail.example.de) not reachable');
+    expect(bar.textContent).toContain('mail accounts are not affected');
   });
   it('the bar stays away while online', () => {
     globalConnection.status = base;
