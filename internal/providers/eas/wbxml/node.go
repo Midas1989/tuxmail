@@ -24,7 +24,7 @@ func MakeTag(page, token byte) Tag { return Tag(page)<<8 | Tag(token&0x3f) }
 func (t Tag) Page() byte { return byte(t >> 8) }
 
 // Token returns the token of t within its page.
-func (t Tag) Token() byte { return byte(t) }
+func (t Tag) Token() byte { return byte(t) } // #nosec G115 -- Token returns the low byte of the tag on purpose (page is the high byte)
 
 // String returns "Page:Name"; unknown tags are written as "Page:0xNN".
 func (t Tag) String() string {

@@ -21,7 +21,7 @@ func SRGBProfile() []byte {
 	return iccData
 }
 
-func s15(v float64) uint32 { return uint32(int32(math.Round(v * 65536))) }
+func s15(v float64) uint32 { return uint32(int32(math.Round(v * 65536))) } // #nosec G115 -- fixed colour constants, 15.16 fixed point fits int32 and is stored as two's complement
 
 func xyzTag(x, y, z float64) []byte {
 	var b bytes.Buffer
@@ -47,7 +47,7 @@ func descTag(s string) []byte {
 	var b bytes.Buffer
 	b.WriteString("desc")
 	b.Write(make([]byte, 4))
-	binary.Write(&b, binary.BigEndian, uint32(len(s)+1))
+	binary.Write(&b, binary.BigEndian, uint32(len(s)+1)) // #nosec G115 -- short fixed profile description
 	b.WriteString(s)
 	b.WriteByte(0)
 	b.Write(make([]byte, 4+4)) // unicode language code + count
@@ -89,24 +89,24 @@ func buildSRGB() []byte {
 	tableLen := 4 + 12*len(tags)
 	off := headerLen + tableLen
 	var table, data bytes.Buffer
-	binary.Write(&table, binary.BigEndian, uint32(len(tags)))
+	binary.Write(&table, binary.BigEndian, uint32(len(tags))) // #nosec G115 -- fixed profile tag table of 9 entries
 	// identical data (the TRCs) is shared
 	shared := map[*byte]uint32{}
 	for _, t := range tags {
 		key := &t.data[0]
 		o, ok := shared[key]
 		if !ok {
-			o = uint32(off + data.Len())
+			o = uint32(off + data.Len()) // #nosec G115 -- offset in a profile of a few hundred bytes
 			shared[key] = o
 			data.Write(t.data)
 		}
 		table.WriteString(t.sig)
 		binary.Write(&table, binary.BigEndian, o)
-		binary.Write(&table, binary.BigEndian, uint32(len(t.data)))
+		binary.Write(&table, binary.BigEndian, uint32(len(t.data))) // #nosec G115 -- tag of a few bytes
 	}
 	size := off + data.Len()
 	var h bytes.Buffer
-	binary.Write(&h, binary.BigEndian, uint32(size))
+	binary.Write(&h, binary.BigEndian, uint32(size))          // #nosec G115 -- profile of a few hundred bytes
 	h.WriteString("none")                                     // preferred CMM
 	binary.Write(&h, binary.BigEndian, uint32(0x02100000))    // version 2.1
 	h.WriteString("mntr")                                     // device class

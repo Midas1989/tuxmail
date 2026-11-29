@@ -844,14 +844,15 @@ var paramCodes = map[string]byte{
 func encodeBase64Query(cmd, version, policyKey, user, deviceID, deviceType string, params [][2]string) string {
 	var b bytes.Buffer
 	v := parseVersion(version)
-	b.WriteByte(byte(v/100*10 + v%100)) // "14.1" -> 141, "2.5" -> 25
+	// "14.1" -> 141, "2.5" -> 25; clamped because the version comes from the server.
+	b.WriteByte(byte(min(max(v/100*10+v%100, 0), 255))) // #nosec G115 -- clamped to 0..255
 	b.WriteByte(commandCodes[cmd])
 	_ = binary.Write(&b, binary.LittleEndian, uint16(0x0409)) // locale en-US
 	writeLV := func(s string) {
 		if len(s) > 255 {
 			s = s[:255]
 		}
-		b.WriteByte(byte(len(s)))
+		b.WriteByte(byte(len(s))) // #nosec G115 -- len(s) <= 255 ensured above
 		b.WriteString(s)
 	}
 	writeLV(deviceID)

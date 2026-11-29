@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path"
 	"path/filepath"
@@ -94,14 +95,21 @@ func (p *Payload) Files() []string {
 func (p *Payload) Size() int64 {
 	var n int64
 	for _, f := range p.files {
-		n += int64(f.UncompressedSize64)
+		n += int64(f.UncompressedSize64) // #nosec G115 -- sum of the sizes of the embedded payload zip, far below 2^63
 	}
 	return n
 }
 
 // SizeKB is the size for the EstimatedSize registry value.
 func (p *Payload) SizeKB(extra int64) uint32 {
-	return uint32((p.Size() + extra + 1023) / 1024)
+	kb := (p.Size() + extra + 1023) / 1024
+	if kb < 0 {
+		return 0
+	}
+	if kb > math.MaxUint32 {
+		return math.MaxUint32
+	}
+	return uint32(kb) // #nosec G115 -- clamped to 0..MaxUint32 above
 }
 
 // ExtractProgress is called after each chunk.

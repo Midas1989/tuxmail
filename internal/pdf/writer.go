@@ -248,7 +248,7 @@ func (d *document) fontObjects(ff *fontFace) int {
 	sort.Ints(gids)
 	var w strings.Builder
 	for _, g := range gids {
-		fmt.Fprintf(&w, "%d [%d] ", g, ff.width[sfnt.GlyphIndex(g)])
+		fmt.Fprintf(&w, "%d [%d] ", g, ff.width[sfnt.GlyphIndex(g)]) // #nosec G115 -- g comes from the uint16 glyph index keys of ff.width
 	}
 	cid := d.add(fmt.Sprintf("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /%s /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor %d 0 R /DW 500 /W [%s] /CIDToGIDMap /Identity >>",
 		ff.name, desc, w.String()))
@@ -265,7 +265,7 @@ func (d *document) fontObjects(ff *fontFace) int {
 		fmt.Fprintf(&cm, "%d beginbfchar\n", end-i)
 		for _, g := range used[i:end] {
 			var u strings.Builder
-			for _, c := range utf16.Encode([]rune{ff.used[sfnt.GlyphIndex(g)]}) {
+			for _, c := range utf16.Encode([]rune{ff.used[sfnt.GlyphIndex(g)]}) { // #nosec G115 -- g comes from the uint16 glyph index keys of ff.used
 				fmt.Fprintf(&u, "%04X", c)
 			}
 			fmt.Fprintf(&cm, "<%04X> <%s>\n", g, u.String())

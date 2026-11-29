@@ -18,7 +18,7 @@ import (
 // "user private group" umask 002 of many distributions; a world-writable
 // directory only with the sticky bit).
 func checkTrusted(path string) error {
-	uid, gid := uint32(os.Getuid()), uint32(os.Getgid())
+	uid, gid := uint32(os.Getuid()), uint32(os.Getgid()) // #nosec G115 -- uid/gid of the process are never negative on unix
 	check := func(p string, isDir bool) error {
 		fi, err := os.Stat(p)
 		if err != nil {

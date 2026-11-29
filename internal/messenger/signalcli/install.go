@@ -473,8 +473,11 @@ func unzip(file, target string, strip int) error {
 		if !zf.Mode().IsRegular() {
 			continue
 		}
-		total += int64(zf.UncompressedSize64)
-		if total > maxUnpacked || zf.UncompressedSize64 > maxUnpacked {
+		if zf.UncompressedSize64 > maxUnpacked {
+			return errors.New("archive too large")
+		}
+		total += int64(zf.UncompressedSize64) // #nosec G115 -- checked against maxUnpacked above
+		if total > maxUnpacked {
 			return errors.New("archive too large")
 		}
 		mode := zf.Mode().Perm()

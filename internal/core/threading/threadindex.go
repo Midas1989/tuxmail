@@ -68,7 +68,7 @@ func DecodeThreadIndex(s string) (ThreadIndex, error) {
 	ft <<= 16
 	if ft > filetimeUnixOffset {
 		d := ft - filetimeUnixOffset
-		ti.RootTime = time.Unix(int64(d/10_000_000), int64(d%10_000_000)*100).UTC()
+		ti.RootTime = time.Unix(int64(d/10_000_000), int64(d%10_000_000)*100).UTC() // #nosec G115 -- d/1e7 is at most 2^64/1e7 and fits int64; remainder*100 is tiny
 	}
 	return ti, nil
 }

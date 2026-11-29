@@ -410,7 +410,7 @@ func encodeMailboxUTF7(s string) string {
 		u := utf16.Encode(pending)
 		b := make([]byte, 0, 2*len(u))
 		for _, c := range u {
-			b = append(b, byte(c>>8), byte(c))
+			b = append(b, byte(c>>8), byte(c)) // #nosec G115 -- splits a UTF-16 unit into two bytes on purpose
 		}
 		sb.WriteByte('&')
 		sb.WriteString(enc.EncodeToString(b))

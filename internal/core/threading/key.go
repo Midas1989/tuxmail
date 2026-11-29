@@ -61,7 +61,7 @@ func Fingerprint(in FingerprintInput) string {
 	writeField(addrList(in.To))
 	writeField(collapseSpace(in.Subject))
 	var n [8]byte
-	binary.BigEndian.PutUint64(n[:], uint64(in.TextSize))
+	binary.BigEndian.PutUint64(n[:], uint64(in.TextSize)) // #nosec G115 -- TextSize is a non-negative size, only fed into the hash as a bit pattern
 	h.Write(n[:])
 	body := in.Body
 	if len(body) > FingerprintBodyPrefix {
