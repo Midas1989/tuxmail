@@ -642,7 +642,7 @@
     "refreshEvery": "Refresh",
     "setDefault": "Use for new events",
     "subscribe": "Subscribe to calendar",
-    "subscribePlaceholder": "webcal:// or https:// address",
+    "subscribePlaceholder": "webcal://, https:// or http:// address",
     "subscribeUrl": "ICS / webcal address",
     "sync": "Sync now",
     "syncError": "Sync error",

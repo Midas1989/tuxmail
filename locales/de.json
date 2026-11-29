@@ -641,7 +641,7 @@
     "refreshEvery": "Aktualisieren",
     "setDefault": "Für neue Termine verwenden",
     "subscribe": "Kalender abonnieren",
-    "subscribePlaceholder": "webcal://- oder https://-Adresse",
+    "subscribePlaceholder": "webcal://-, https://- oder http://-Adresse",
     "subscribeUrl": "ICS-/webcal-Adresse",
     "sync": "Jetzt synchronisieren",
     "syncError": "Synchronisierungsfehler",

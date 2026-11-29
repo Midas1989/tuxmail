@@ -141,3 +141,51 @@ func TestFreeBusyAndICS(t *testing.T) {
 		t.Fatal("ftp accepted")
 	}
 }
+
+// webcal:// is read over https and, for hosts without TLS, over plain http;
+// webcals:// never falls back, and an HTTP error answer is not retried.
+func TestFetchICSWebcal(t *testing.T) {
+	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/missing.ics" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(event("p", "Schulferien")))
+	}))
+	defer plain.Close()
+	host := strings.TrimPrefix(plain.URL, "http://")
+	ctx := context.Background()
+
+	data, _, _, err := caldav.FetchICS(ctx, nil, "webcal://"+host+"/feed.ics", "")
+	if err != nil || !strings.Contains(string(data), "Schulferien") {
+		t.Fatalf("webcal to an http-only host: %v", err)
+	}
+	if _, _, _, err := caldav.FetchICS(ctx, nil, "WEBCAL://"+host+"/feed.ics", ""); err != nil {
+		t.Fatalf("scheme is case-insensitive: %v", err)
+	}
+	if _, _, _, err := caldav.FetchICS(ctx, nil, "webcals://"+host+"/feed.ics", ""); err == nil {
+		t.Fatal("webcals fell back to http")
+	}
+	if _, _, _, err := caldav.FetchICS(ctx, nil, "https://"+host+"/feed.ics", ""); err == nil {
+		t.Fatal("https fell back to http")
+	}
+	if _, _, _, err := caldav.FetchICS(ctx, nil, "http://"+host+"/feed.ics", ""); err != nil {
+		t.Fatalf("plain http: %v", err)
+	}
+
+	secure := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/missing.ics" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(event("s", "Sicher")))
+	}))
+	defer secure.Close()
+	shost := strings.TrimPrefix(secure.URL, "https://")
+	if data, _, _, err := caldav.FetchICS(ctx, secure.Client(), "webcal://"+shost+"/feed.ics", ""); err != nil || !strings.Contains(string(data), "Sicher") {
+		t.Fatalf("webcal over https: %v", err)
+	}
+	if _, _, _, err := caldav.FetchICS(ctx, secure.Client(), "webcal://"+shost+"/missing.ics", ""); err == nil || !strings.Contains(err.Error(), "404") {
+		t.Fatalf("404 over https must be reported, not retried over http: %v", err)
+	}
+}

@@ -5,6 +5,7 @@ package caldav
 import (
 	"context"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -48,17 +49,37 @@ const MaxICSSize = 32 << 20
 
 // FetchICS downloads a subscribed calendar (http, https or webcal URL).
 // etag is sent as If-None-Match; notModified reports a 304 answer.
+//
+// webcal:// names no transport. It is tried over https first and, when the
+// host cannot be reached that way (no TLS, port closed, certificate not
+// accepted), over plain http, the way calendar apps have always read it:
+// many feeds (schools, clubs, servers in the home network) are http only.
+// webcals:// and https:// stay https only.
 func FetchICS(ctx context.Context, hc *http.Client, rawURL, etag string) (data []byte, newETag string, notModified bool, err error) {
 	u := strings.TrimSpace(rawURL)
+	lower := strings.ToLower(u)
+	var plainFallback string
 	switch {
-	case strings.HasPrefix(strings.ToLower(u), "webcals://"):
+	case strings.HasPrefix(lower, "webcals://"):
 		u = "https://" + u[len("webcals://"):]
-	case strings.HasPrefix(strings.ToLower(u), "webcal://"):
+	case strings.HasPrefix(lower, "webcal://"):
+		plainFallback = "http://" + u[len("webcal://"):]
 		u = "https://" + u[len("webcal://"):]
-	}
-	if !strings.HasPrefix(u, "https://") && !strings.HasPrefix(u, "http://") {
+	case strings.HasPrefix(lower, "https://"), strings.HasPrefix(lower, "http://"):
+	default:
 		return nil, "", false, fmt.Errorf("caldav: unsupported subscription URL %q", rawURL)
 	}
+	data, newETag, notModified, err = getICS(ctx, hc, u, etag)
+	var status *dav.HTTPError
+	if err != nil && plainFallback != "" && ctx.Err() == nil && !errors.As(err, &status) {
+		if d, e, nm, err2 := getICS(ctx, hc, plainFallback, etag); err2 == nil {
+			return d, e, nm, nil
+		}
+	}
+	return data, newETag, notModified, err
+}
+
+func getICS(ctx context.Context, hc *http.Client, u, etag string) (data []byte, newETag string, notModified bool, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return nil, "", false, err
