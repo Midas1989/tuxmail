@@ -1,0 +1,1 @@
+Links open with a click, set up Nextcloud calendars and contacts, Signal linking fixed, bug fixes.
