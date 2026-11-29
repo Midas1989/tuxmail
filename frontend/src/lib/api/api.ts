@@ -371,6 +371,8 @@ export interface Api {
   getFreeBusy(query: { attendees: string[]; from: string; to: string }): Promise<pim.FreeBusy[]>;
   /** minutes <= 0 dismisses the reminder. */
   snoozeReminder(eventId: string, trigger: string, minutes: number): Promise<void>;
+  /** Finds out whether an address is an ICS/webcal feed or a CalDAV server, and which scheme answers. */
+  probeCalendarUrl(url: string): Promise<pim.CalendarProbe>;
   addDavAccount(input: pim.DavAccountInput): Promise<Account>;
   /** Calendars and address books on the server of a Nextcloud account (all enabled). */
   discoverCloudDav(cloudAccountId: number): Promise<pim.DavCollections>;

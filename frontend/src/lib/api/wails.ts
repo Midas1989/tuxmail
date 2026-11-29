@@ -693,6 +693,9 @@ export class WailsTransport implements Api {
   snoozeReminder(eventId: string, trigger: string, minutes: number): Promise<void> {
     return this.call('SnoozeReminder', eventId, trigger, minutes);
   }
+  probeCalendarUrl(url: string): Promise<pim.CalendarProbe> {
+    return this.call('ProbeCalendarURL', url);
+  }
   addDavAccount(input: pim.DavAccountInput): Promise<Account> {
     return this.call('AddDavAccount', input);
   }

@@ -2500,6 +2500,16 @@ export class MockTransport implements Api {
   snoozeReminder(): Promise<void> {
     return this.run(() => undefined);
   }
+  probeCalendarUrl(url: string): Promise<pim.CalendarProbe> {
+    return this.run(() => {
+      const s = url.trim();
+      const scheme = /^webcals?:\/\//i.test(s) || !s.includes('://') ? 'https://' : '';
+      const full = scheme ? scheme + s.replace(/^webcals?:\/\//i, '') : s;
+      if (/\.ics(\?|$)/i.test(full) || /^webcal/i.test(s)) return { kind: 'ics', url: full, name: 'Feiertage' };
+      if (/dav|cloud|radicale|baikal/i.test(full)) return { kind: 'caldav', url: full, insecure: full.startsWith('http://') };
+      return { kind: 'unknown', url: full };
+    });
+  }
   addDavAccount(input: pim.DavAccountInput): Promise<Account> {
     return this.run(() => {
       const acc: Account = { id: ++this.nextId, kind: 'caldav', displayName: input.displayName || input.url, enabled: true, sortOrder: this.accounts.length };

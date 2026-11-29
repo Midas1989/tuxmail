@@ -40,6 +40,9 @@ func (x *Api) SnoozeReminder(eventID, trigger string, minutes int) error {
 func (x *Api) AddDavAccount(in DavAccountInput) (Account, error) {
 	return r1(x.app.AddDavAccount(x.ctx, in))
 }
+func (x *Api) ProbeCalendarURL(url string) (CalendarProbe, error) {
+	return r1(x.app.ProbeCalendarURL(x.ctx, url))
+}
 
 // Tasks
 

@@ -1818,6 +1818,18 @@ export interface DavSelectionInput {
   addressBooks: string[];
 }
 
+/** What an address the user pasted turned out to be (POST /api/calendar-probe). */
+export interface CalendarProbe {
+  /** ics: a calendar feed to subscribe to; caldav: a server to log in to; unknown: neither. */
+  kind: 'ics' | 'caldav' | 'unknown';
+  /** The address with the scheme that answered (https:// or http://). */
+  url: string;
+  /** The feed's own name (X-WR-CALNAME). */
+  name?: string;
+  /** Plain http: a login would be sent unencrypted. */
+  insecure?: boolean;
+}
+
 export interface DavAccountInput {
   displayName: string;
   url: string;

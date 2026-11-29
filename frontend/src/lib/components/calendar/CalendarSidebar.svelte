@@ -5,7 +5,6 @@
   const notOffline = () => tOffline('connection.notAvailableOffline');
   import Plus from '@lucide/svelte/icons/plus';
   import Rss from '@lucide/svelte/icons/rss';
-  import Server from '@lucide/svelte/icons/server';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import Star from '@lucide/svelte/icons/star';
   import Trash from '@lucide/svelte/icons/trash-2';
@@ -34,7 +33,9 @@
     return [...m];
   });
 
-  let dialog = $state<'local' | 'subscription' | 'dav' | null>(null);
+  // 'remote': one address field; the probe decides between a feed ('subscription') and a server ('dav').
+  let dialog = $state<'local' | 'remote' | 'subscription' | 'dav' | null>(null);
+  let detected = $state(false);
   let edit = $state<PimCalendar | null>(null);
   let name = $state('');
   let color = $state('#0891b2');
@@ -46,9 +47,10 @@
   let error = $state('');
   let syncing = $state(false);
 
-  function openNew(kind: 'local' | 'subscription' | 'dav') {
+  function openNew(kind: 'local' | 'remote') {
     dialog = kind;
     edit = null;
+    detected = false;
     name = '';
     color = ['#0891b2', '#16a34a', '#ea580c', '#db2777', '#ca8a04'][calendars.length % 5];
     url = '';
@@ -60,6 +62,7 @@
 
   function openEdit(c: PimCalendar) {
     edit = c;
+    detected = false;
     dialog = c.kind === 'subscription' ? 'subscription' : 'local';
     name = c.name;
     color = c.color;
@@ -77,6 +80,23 @@
     busy = true;
     error = '';
     try {
+      if (dialog === 'remote') {
+        const p = await app.api.probeCalendarUrl(url);
+        if (p.kind === 'unknown') {
+          error = t('calendar.remote.unknown');
+          return;
+        }
+        url = p.url;
+        detected = true;
+        if (p.kind === 'ics') {
+          dialog = 'subscription';
+          name = p.name ?? '';
+        } else {
+          dialog = 'dav';
+          name = new URL(p.url).hostname;
+        }
+        return;
+      }
       if (dialog === 'dav') {
         const plain = isPlainHttpUrl(url);
         if (plain && !window.confirm(t('onboarding.account.insecureWarning'))) {
@@ -150,13 +170,12 @@
   {/each}
   <div class="adds">
     <button use:needsOnline={notOffline} class="btn btn-ghost" onclick={() => openNew('local')}><Plus size={14} /> {t('calendar.addCalendar')}</button>
-    <button use:needsOnline={notOffline} class="btn btn-ghost" onclick={() => openNew('subscription')}><Rss size={14} /> {t('calendar.subscribe')}</button>
-    <button use:needsOnline={notOffline} class="btn btn-ghost" onclick={() => openNew('dav')}><Server size={14} /> {t('calendar.dav.title')}</button>
+    <button use:needsOnline={notOffline} class="btn btn-ghost" onclick={() => openNew('remote')}><Rss size={14} /> {t('calendar.remote.add')}</button>
   </div>
 </div>
 
 {#if dialog}
-  <Modal title={dialog === 'dav' ? t('calendar.dav.title') : edit ? t('calendar.editCalendarTitle') : dialog === 'subscription' ? t('calendar.subscribe') : t('calendar.addCalendar')} onclose={() => (dialog = null)} width="460px">
+  <Modal title={dialog === 'remote' ? t('calendar.remote.add') : dialog === 'dav' ? t('calendar.dav.title') : edit ? t('calendar.editCalendarTitle') : dialog === 'subscription' ? t('calendar.subscribe') : t('calendar.addCalendar')} onclose={() => (dialog = null)} width="460px">
     <form
       class="form"
       onsubmit={(e) => {
@@ -164,13 +183,17 @@
         void submit();
       }}
     >
-      {#if dialog === 'dav'}
-        <p class="hint">{t('calendar.dav.hint')}</p>
+      {#if dialog === 'remote'}
+        <p class="hint">{t('calendar.remote.hint')}</p>
+        <label><span class="label">{t('calendar.remote.url')}</span><input class="input" bind:value={url} placeholder={t('calendar.remote.placeholder')} autocomplete="url" inputmode="url" data-autofocus required /></label>
+      {:else if dialog === 'dav'}
+        <p class="hint">{detected ? t('calendar.remote.foundDav') : t('calendar.dav.hint')}</p>
         <label><span class="label">{t('calendar.dav.name')}</span><input class="input" bind:value={name} placeholder={t('calendar.dav.namePlaceholder')} data-autofocus /></label>
         <label><span class="label">{t('calendar.dav.url')}</span><input class="input" type="url" bind:value={url} placeholder="https://" required /></label>
         <label><span class="label">{t('calendar.dav.username')}</span><input class="input" bind:value={user} autocomplete="username" required /></label>
         <label><span class="label">{t('calendar.dav.password')}</span><input class="input" type="password" bind:value={password} autocomplete="current-password" /></label>
       {:else}
+        {#if detected}<p class="hint">{t('calendar.remote.foundIcs')}</p>{/if}
         <label><span class="label">{t('calendar.calendarName')}</span><input class="input" bind:value={name} data-autofocus required={dialog === 'local'} disabled={edit?.kind === 'caldav'} /></label>
         <label class="colr"><span class="label">{t('calendar.color')}</span><input type="color" bind:value={color} /></label>
         {#if dialog === 'subscription'}
@@ -203,7 +226,7 @@
       {/if}
       <span class="sp"></span>
       <button class="btn" onclick={() => (dialog = null)}>{t('common.action.cancel')}</button>
-      <button class="btn btn-primary" disabled={busy} onclick={submit}>{dialog === 'dav' ? t('calendar.dav.connect') : t('common.action.save')}</button>
+      <button class="btn btn-primary" disabled={busy} onclick={submit}>{dialog === 'remote' ? (busy ? t('calendar.remote.checking') : t('calendar.remote.next')) : dialog === 'dav' ? t('calendar.dav.connect') : detected ? t('calendar.remote.subscribe') : t('common.action.save')}</button>
     {/snippet}
   </Modal>
 {/if}

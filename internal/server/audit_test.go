@@ -106,6 +106,9 @@ func TestAuditA02SSRFBlocked(t *testing.T) {
 		b.login(fmt.Sprintf("anna%v", allow))
 		resp, m := b.do("POST", "/api/dav-accounts", map[string]string{"url": internal.URL + "/dav/", "username": "u", "password": "p"})
 		t.Logf("allow_private_networks=%v: %s %v (hits %d)", allow, resp.Status, m, hits.Load())
+		// The calendar address check (one field for feeds and CalDAV servers) too.
+		resp, m = b.do("POST", "/api/calendar-probe", map[string]string{"url": internal.URL + "/feed.ics"})
+		t.Logf("calendar-probe allow_private_networks=%v: %s %v (hits %d)", allow, resp.Status, m, hits.Load())
 		if !allow && hits.Load() != 0 {
 			t.Fatalf("server connected to an internal address on behalf of a user (%d requests)", hits.Load())
 		}

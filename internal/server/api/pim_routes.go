@@ -82,6 +82,11 @@ func pimRoutes() []Route {
 		}) {
 			done(w, a.SnoozeReminder(r.Context(), in.EventID, in.Trigger, in.Minutes))
 		})},
+		{"POST /api/calendar-probe", jsonHandler(func(w w, r r, a A, in struct {
+			URL string `json:"url"`
+		}) {
+			send(w)(a.ProbeCalendarURL(r.Context(), in.URL))
+		})},
 		{"POST /api/dav-accounts", jsonHandler(func(w w, r r, a A, in app.DavAccountInput) {
 			acc, err := a.AddDavAccount(r.Context(), in)
 			if err != nil {

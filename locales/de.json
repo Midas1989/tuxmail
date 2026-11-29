@@ -825,6 +825,18 @@
       "deleteTitle": "Serientermin löschen",
       "editTitle": "Serientermin ändern",
       "legend": "Anwenden auf"
+    },
+    "remote": {
+      "add": "Kalender über Adresse hinzufügen",
+      "hint": "Adresse eines Kalender-Abos (ICS/webcal) oder eines Kalenderservers (CalDAV, z. B. Nextcloud, Radicale, Baïkal) einfügen. TuxMail erkennt selbst, worum es sich handelt und ob https oder http nötig ist.",
+      "url": "Adresse",
+      "placeholder": "z. B. webcal://…, https://…/kalender.ics oder cloud.example.org",
+      "next": "Weiter",
+      "checking": "Prüfe …",
+      "subscribe": "Abonnieren",
+      "foundIcs": "Erkannt: Kalender-Abo (ICS). Die Termine werden regelmäßig abgerufen und sind schreibgeschützt.",
+      "foundDav": "Erkannt: Kalenderserver (CalDAV). Zum Verbinden Benutzername und Passwort eingeben; Kalender und Adressbücher werden automatisch gefunden.",
+      "unknown": "Unter dieser Adresse wurde weder ein Kalender-Abo noch ein CalDAV-Server gefunden. Bitte die Adresse prüfen."
     }
   },
   "contacts": {

@@ -826,6 +826,18 @@
       "deleteTitle": "Delete recurring event",
       "editTitle": "Change recurring event",
       "legend": "Apply to"
+    },
+    "remote": {
+      "add": "Add calendar by address",
+      "hint": "Paste the address of a calendar subscription (ICS/webcal) or of a calendar server (CalDAV, e.g. Nextcloud, Radicale, Baïkal). TuxMail finds out which it is and whether https or http is needed.",
+      "url": "Address",
+      "placeholder": "e.g. webcal://…, https://…/calendar.ics or cloud.example.org",
+      "next": "Next",
+      "checking": "Checking …",
+      "subscribe": "Subscribe",
+      "foundIcs": "Found: calendar subscription (ICS). Its events are fetched regularly and are read-only.",
+      "foundDav": "Found: calendar server (CalDAV). Enter user name and password to connect; calendars and address books are found automatically.",
+      "unknown": "No calendar subscription and no CalDAV server was found at this address. Please check the address."
     }
   },
   "contacts": {

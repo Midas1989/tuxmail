@@ -1189,6 +1189,9 @@ export class HttpTransport implements Api {
   snoozeReminder(eventId: string, trigger: string, minutes: number): Promise<void> {
     return this.request('POST', '/api/reminders/snooze', { eventId, trigger, minutes });
   }
+  probeCalendarUrl(url: string): Promise<pim.CalendarProbe> {
+    return this.request('POST', '/api/calendar-probe', { url });
+  }
   addDavAccount(input: pim.DavAccountInput): Promise<Account> {
     return this.request('POST', '/api/dav-accounts', input);
   }
