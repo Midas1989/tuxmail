@@ -25,6 +25,7 @@
   import Modal from '../components/common/Modal.svelte';
   import ConfirmDialog from '../components/common/ConfirmDialog.svelte';
   import CloudBrowser from '../components/cloud/CloudBrowser.svelte';
+  import CloudDavSetupDialog from '../components/cloud/CloudDavSetupDialog.svelte';
   import CloudConnectForm, { CLOUD_PROVIDERS } from '../components/cloud/CloudConnectForm.svelte';
   import CloudShareDialog from '../components/cloud/CloudShareDialog.svelte';
   import CloudSharesList from '../components/cloud/CloudSharesList.svelte';
@@ -45,6 +46,7 @@
   let reload = $state(0);
   let sharesReload = $state(0);
   let connecting = $state<CloudAccountProvider | null>(null);
+  let davSetup = $state<CloudAccount | null>(null);
   let sharing = $state<{ account: CloudAccount; entry?: CloudEntry; file?: File } | null>(null);
   let deleting = $state<CloudEntry | null>(null);
   let removing = $state<CloudAccount | null>(null);
@@ -279,6 +281,9 @@
               <dt>{t('files.dav.carddav')}</dt>
               <dd><code>{acc.dav.carddav}</code></dd>
             </dl>
+            {#if acc.provider === 'nextcloud' && !acc.dav.accountId}
+              <button class="btn" onclick={() => (davSetup = acc)}>{t('cloud.connect.davSetup.button')}</button>
+            {/if}
           </details>
         {/if}
       </div>
@@ -314,6 +319,9 @@
   {/if}
 </ScreenShell>
 
+{#if davSetup}
+  <CloudDavSetupDialog account={davSetup} onclose={() => (davSetup = null)} />
+{/if}
 {#if connecting}
   <Modal title={t('cloud.connect.title')} onclose={() => (connecting = null)} width="560px">
     <CloudConnectForm provider={connecting} ondone={connected} oncancel={() => (connecting = null)} />

@@ -167,7 +167,7 @@ import { MockMailProto } from './mockMailProto';
 import type { RemoteAllowEntry, RemoteContent, SieveCheckResult, SieveConfig, SieveScript, SieveStatus, VacationSettings } from '../types';
 
 // --- Cloud ---
-import { MockCloud } from './mockCloud';
+import { MockCloud, mockDavCollections } from './mockCloud';
 import type {
   CloudAccount,
   CloudEntry,
@@ -2505,6 +2505,46 @@ export class MockTransport implements Api {
       const acc: Account = { id: ++this.nextId, kind: 'caldav', displayName: input.displayName || input.url, enabled: true, sortOrder: this.accounts.length };
       this.accounts.push(acc);
       return acc;
+    });
+  }
+  /** Enabled collection URLs per CalDAV/CardDAV account (demo of the per-collection selection). */
+  private readonly davSelection = new Map<number, pim.DavSelectionInput>();
+  private davView(accountId: number): pim.DavCollections {
+    const sel = this.davSelection.get(accountId);
+    const all = mockDavCollections();
+    if (sel) {
+      for (const c of all.calendars) c.enabled = sel.calendars.includes(c.url);
+      for (const b of all.addressBooks) b.enabled = sel.addressBooks.includes(b.url);
+    }
+    return all;
+  }
+  discoverCloudDav(cloudAccountId: number): Promise<pim.DavCollections> {
+    return this.run(() => {
+      this.cloud.account(cloudAccountId);
+      return mockDavCollections();
+    });
+  }
+  setupCloudDav(input: pim.CloudDavSetupInput): Promise<Account> {
+    return this.run(() => {
+      const ca = this.cloud.account(input.cloudAccountId);
+      if (input.calendars.length + input.addressBooks.length === 0) throw new ApiError('select at least one calendar or address book', 400, 'invalid_input');
+      let acc = ca.dav?.accountId ? this.accounts.find((a) => a.id === ca.dav?.accountId) : undefined;
+      if (!acc) {
+        acc = { id: ++this.nextId, kind: 'caldav', displayName: `Nextcloud (${new URL(ca.server).host})`, enabled: true, sortOrder: this.accounts.length };
+        this.accounts.push(acc);
+      }
+      if (ca.dav) ca.dav.accountId = acc.id;
+      this.davSelection.set(acc.id, { calendars: [...input.calendars], addressBooks: [...input.addressBooks] });
+      return acc;
+    });
+  }
+  listAccountDavCollections(accountId: number): Promise<pim.DavCollections> {
+    return this.run(() => this.davView(accountId));
+  }
+  setAccountDavCollections(accountId: number, input: pim.DavSelectionInput): Promise<pim.DavCollections> {
+    return this.run(() => {
+      this.davSelection.set(accountId, { calendars: [...input.calendars], addressBooks: [...input.addressBooks] });
+      return this.davView(accountId);
     });
   }
   listTasks(query: pim.TaskQuery): Promise<pim.PimTask[]> {

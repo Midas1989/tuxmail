@@ -23,6 +23,7 @@
   import FolderSettings from './FolderSettings.svelte';
   import AccountIdentities from './AccountIdentities.svelte';
   import OAuthSignIn from './OAuthSignIn.svelte';
+  import DavAccountCollections from './DavAccountCollections.svelte';
   import { defaultPort } from './AccountWizard.svelte';
   import { isPlainHttpUrl } from '../../insecure';
 
@@ -32,7 +33,7 @@
   }
   let { accountId, onclose }: Props = $props();
 
-  type Tab = 'general' | 'server' | 'identities' | 'folders' | 'advanced';
+  type Tab = 'general' | 'server' | 'identities' | 'folders' | 'collections' | 'advanced';
   let tab = $state<Tab>('general');
   let settings = $state<AccountSettings | null>(null);
   let loadError = $state<string | null>(null);
@@ -90,6 +91,7 @@
     { id: 'general', label: t('settings.accountEdit.tab.general') },
     ...(settings?.editable ? [{ id: 'server' as Tab, label: t('settings.accountEdit.tab.server') }] : []),
     ...(isMail ? [{ id: 'identities' as Tab, label: t('settings.accountEdit.tab.identities') }, { id: 'folders' as Tab, label: t('settings.accountEdit.tab.folders') }] : []),
+    ...(account && (account.kind === 'caldav' || account.kind === 'carddav') ? [{ id: 'collections' as Tab, label: t('settings.accountEdit.tab.collections') }] : []),
     { id: 'advanced', label: t('settings.accountEdit.tab.advanced') },
   ]);
 
@@ -541,6 +543,8 @@
         <AccountIdentities {accountId} accountKind={account.kind} />
       {:else if tab === 'folders'}
         <FolderSettings fixedAccountId={accountId} />
+      {:else if tab === 'collections'}
+        <DavAccountCollections {accountId} />
       {:else if tab === 'advanced'}
         <fieldset>
           <legend>{t('settings.accountEdit.index')}</legend>

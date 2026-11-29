@@ -210,7 +210,11 @@ func (a *App) syncCalDAVAccount(ctx context.Context, acc Account) error {
 	}
 	seen := map[int64]bool{}
 	var errs []error
+	excluded := davExcluded(acc, extraCalExcluded)
 	for _, col := range da.Calendars {
+		if davIsExcluded(excluded, col.URL) {
+			continue // deselected by the user: not synced, local copy removed below
+		}
 		id, err := a.st.UpsertCalendar(ctx, store.Calendar{AccountID: acc.ID, RemoteID: col.URL, Name: col.Name, Color: col.Color, ReadOnly: col.ReadOnly})
 		if err != nil {
 			return err
@@ -415,7 +419,11 @@ func (a *App) syncCardDAVAccount(ctx context.Context, acc Account) error {
 	}
 	seen := map[int64]bool{}
 	var errs []error
+	excluded := davExcluded(acc, extraCardExcluded)
 	for _, col := range da.AddressBooks {
+		if davIsExcluded(excluded, col.URL) {
+			continue // deselected by the user: not synced, local copy removed below
+		}
 		id, err := a.st.UpsertAddressbook(ctx, store.Addressbook{AccountID: acc.ID, RemoteID: col.URL, Name: col.Name})
 		if err != nil {
 			return err

@@ -18,6 +18,7 @@ import type {
   CloudSaveInput,
   CloudShare,
   CloudShareInput,
+  DavCollections,
 } from '../types';
 
 interface Node {
@@ -63,6 +64,22 @@ export function mockPassword(len = 16): string {
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out.join('');
+}
+
+/** Calendars and address books of the demo Nextcloud server. */
+export function mockDavCollections(): DavCollections {
+  const base = 'https://cloud.becker-familie.de/remote.php/dav';
+  return {
+    calendars: [
+      { url: `${base}/calendars/lena/personal/`, name: 'Persönlich', color: '#0082c9', enabled: true },
+      { url: `${base}/calendars/lena/familie/`, name: 'Familie', color: '#e9322d', enabled: true },
+      { url: `${base}/calendars/lena/feiertage/`, name: 'Feiertage', color: '#2d9d5b', readOnly: true, enabled: true },
+    ],
+    addressBooks: [
+      { url: `${base}/addressbooks/users/lena/contacts/`, name: 'Kontakte', enabled: true },
+      { url: `${base}/addressbooks/users/lena/familie/`, name: 'Familie', enabled: true },
+    ],
+  };
 }
 
 export class MockCloud {
@@ -155,7 +172,7 @@ export class MockCloud {
     share({ accountId: 901, provider: 'nextcloud', fileName: 'Angebot-2026-117.pdf', remotePath: '/Projekte/Relaunch/Angebot-2026-117.pdf', url: 'https://cloud.becker-familie.de/s/Mn4kLr7tPb', hasPassword: true, expiresAt: iso(-8), createdAt: iso(6), revokedAt: iso(1), source: 'mail', size: 248_812 });
   }
 
-  private account(id: number): CloudAccount {
+  account(id: number): CloudAccount {
     const a = this.accounts.find((x) => x.id === id);
     if (!a) throw NOT_FOUND();
     return a;

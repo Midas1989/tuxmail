@@ -157,6 +157,8 @@
 //   POST /api/freebusy                          {attendees, from, to} -> FreeBusy[]
 //   POST /api/reminders/snooze                  {eventId, trigger, minutes}
 //   POST /api/dav-accounts                      DavAccountInput -> Account
+//   GET  /api/cloud/accounts/{id}/dav           -> DavCollections;  POST /api/cloud/dav  CloudDavSetupInput -> Account
+//   GET/PUT /api/accounts/{id}/dav-collections  (PUT DavSelectionInput) -> DavCollections
 //   GET  /api/tasks?filter=&calendarIds=&q=     -> PimTask[];  POST /api/tasks;  PUT/DELETE /api/tasks/{id}
 //   GET  /api/messages/{id}/invitations         -> Invitation[];  GET /api/invitations
 //   POST /api/invitations/{id}/respond          InvitationResponse -> Invitation
@@ -1189,6 +1191,18 @@ export class HttpTransport implements Api {
   }
   addDavAccount(input: pim.DavAccountInput): Promise<Account> {
     return this.request('POST', '/api/dav-accounts', input);
+  }
+  discoverCloudDav(cloudAccountId: number): Promise<pim.DavCollections> {
+    return this.request('GET', `/api/cloud/accounts/${cloudAccountId}/dav`);
+  }
+  setupCloudDav(input: pim.CloudDavSetupInput): Promise<Account> {
+    return this.request('POST', '/api/cloud/dav', input);
+  }
+  listAccountDavCollections(accountId: number): Promise<pim.DavCollections> {
+    return this.request('GET', `/api/accounts/${accountId}/dav-collections`);
+  }
+  setAccountDavCollections(accountId: number, input: pim.DavSelectionInput): Promise<pim.DavCollections> {
+    return this.request('PUT', `/api/accounts/${accountId}/dav-collections`, input);
   }
   listTasks(query: pim.TaskQuery): Promise<pim.PimTask[]> {
     return this.request('GET', `/api/tasks${buildQuery({ filter: query.filter, calendarIds: query.calendarIds?.join(','), q: query.search })}`);

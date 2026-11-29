@@ -10,6 +10,7 @@
   import { t } from '../../i18n/index.svelte';
   import type { PimAddressBook, PimCalendar } from '../../types';
   import CalendarSidebar from '../calendar/CalendarSidebar.svelte';
+  import DavServerAccounts from './DavServerAccounts.svelte';
 
   interface Props {
     part: 'calendars' | 'contacts';
@@ -40,6 +41,7 @@
       <CalendarSidebar {calendars} onchanged={load} />
     </div>
   </section>
+  <DavServerAccounts />
 {:else}
   <section class="card" id="set-books" aria-labelledby="set-books-h">
     <div class="card-head">
@@ -60,6 +62,7 @@
       <p class="sub">{t('settings.pages.pim.booksEmpty')}</p>
     {/if}
   </section>
+  <DavServerAccounts />
 {/if}
 
 <style>
