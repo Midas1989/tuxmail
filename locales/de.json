@@ -1347,6 +1347,7 @@
       }
     },
     "diag": {
+      "cloudNote": "Dateiablage: wird nicht synchronisiert, Dateien werden bei Bedarf direkt abgerufen. Kalender und Kontakte der Cloud laufen über eigene Kalender- bzw. Adressbuch-Konten (Einstellungen › Kalender & Kontakte).",
       "title": "Info & Diagnose",
       "version": "Version",
       "mode": "Modus",

@@ -52,6 +52,11 @@
       busy = false;
     }
   }
+  // Cloud storage is not synced (files are fetched on demand; calendars and
+  // contacts are separate CalDAV/CardDAV accounts); messengers have chats,
+  // not mail folders.
+  const CLOUD_KINDS = ['nextcloud', 'opencloud', 'vaultwarden', 'webdav'];
+  const MESSENGER_KINDS = ['whatsapp', 'signal', 'telegram', 'matrix'];
 </script>
 
 <section class="card wide-card" id="set-diag" aria-labelledby="set-diag-h">
@@ -90,13 +95,20 @@
             <span class="kind">{acc.kind.toUpperCase()}</span>
             {#if st}<span class="state s-{st.state}">{t(`settings.diag.states.${st.state}`)}</span>{/if}
             <span class="grow"></span>
-            <button class="btn" onclick={() => void app.api.syncNow(acc.id)}><RotateCw size={13} /> {t('settings.diag.syncNow')}</button>
+            {#if !CLOUD_KINDS.includes(acc.kind)}
+              <button class="btn" onclick={() => void app.api.syncNow(acc.id)}><RotateCw size={13} /> {t('settings.diag.syncNow')}</button>
+            {/if}
           </div>
+          {#if CLOUD_KINDS.includes(acc.kind)}
+            <p class="muted small" data-testid="diag-cloud-note">{t('settings.diag.cloudNote')}</p>
+          {:else}
           <dl class="kv small">
             {#if acc.incoming}<dt>{t('settings.diag.incoming')}</dt><dd><code>{acc.incoming}</code></dd>{/if}
             {#if acc.outgoing}<dt>{t('settings.diag.outgoing')}</dt><dd><code>{acc.outgoing}</code></dd>{/if}
-            <dt>{t('settings.diag.folder')}</dt>
-            <dd>{t('settings.diag.folders', { count: acc.folders, messages: acc.messages })}</dd>
+            {#if !MESSENGER_KINDS.includes(acc.kind)}
+              <dt>{t('settings.diag.folder')}</dt>
+              <dd>{t('settings.diag.folders', { count: acc.folders, messages: acc.messages })}</dd>
+            {/if}
             {#if st?.folder}
               <dt>{t('settings.diag.progress')}</dt>
               <dd>{app.syncLabel(st)}</dd>
@@ -108,6 +120,7 @@
               <dd class="err">{st.error}{st.errorAt ? ` (${formatFullDate(st.errorAt)})` : ''}</dd>
             {/if}
           </dl>
+          {/if}
         </div>
       {/each}
     </div>

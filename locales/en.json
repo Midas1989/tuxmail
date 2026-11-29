@@ -1348,6 +1348,7 @@
       }
     },
     "diag": {
+      "cloudNote": "File storage: not synced, files are fetched on demand. Calendars and contacts of the cloud use their own calendar and address book accounts (Settings › Calendar & contacts).",
       "title": "Info & diagnostics",
       "version": "Version",
       "mode": "Mode",
