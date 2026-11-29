@@ -31,7 +31,10 @@
   let timer: ReturnType<typeof setTimeout> | null = null;
   function onSearchInput() {
     if (timer) clearTimeout(timer);
-    timer = setTimeout(() => app.setSearch(searchText.trim()), 250);
+    timer = setTimeout(() => {
+      timer = null;
+      void app.setSearch(searchText.trim());
+    }, 250);
   }
   function openAdvanced() {
     search.text = searchText.trim();
@@ -40,9 +43,17 @@
     if (search.text) void search.run();
   }
   function clearSearch() {
+    if (timer) clearTimeout(timer);
     searchText = '';
     void app.setSearch('');
   }
+  // The search can also be changed elsewhere (terminal view "/", folder switch):
+  // the field always shows the search that filters the list, so it can be
+  // edited or cleared here. Not while a typed change is still pending.
+  $effect(() => {
+    const active = app.search;
+    if (timer == null && active !== searchText.trim()) searchText = active;
+  });
 
   const hybrid = $derived(prefs.viewMode === 'hybrid');
   const hasSelection = $derived(hybrid ? app.selectedConversationId != null : app.selectedMessageId != null);
