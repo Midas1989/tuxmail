@@ -2694,6 +2694,33 @@ export class MockTransport implements Api {
       this.appUpdateCalls.push('restart');
     });
   }
+  /** Browser for links: tests set `linkBrowserInfo` / `chooseLinkBrowserResult`. */
+  linkBrowserInfo: pim.LinkBrowserInfo = { supported: true, path: '', name: '' };
+  chooseLinkBrowserResult: pim.LinkBrowserInfo | null = { supported: true, path: '/usr/bin/firefox', name: 'firefox' };
+  openLinkResult: 'custom' | 'default' = 'custom';
+  linkCalls: string[] = [];
+  linkBrowser(): Promise<pim.LinkBrowserInfo> {
+    return this.run(() => ({ ...this.linkBrowserInfo }));
+  }
+  chooseLinkBrowser(): Promise<pim.LinkBrowserInfo> {
+    return this.run(() => {
+      this.linkCalls.push('choose');
+      if (this.chooseLinkBrowserResult) this.linkBrowserInfo = { ...this.chooseLinkBrowserResult };
+      return { ...this.linkBrowserInfo };
+    });
+  }
+  resetLinkBrowser(): Promise<void> {
+    return this.run(() => {
+      this.linkCalls.push('reset');
+      this.linkBrowserInfo = { ...this.linkBrowserInfo, path: '', name: '' };
+    });
+  }
+  openLink(url: string): Promise<'custom' | 'default'> {
+    return this.run(() => {
+      this.linkCalls.push('open:' + url);
+      return this.openLinkResult;
+    });
+  }
   exportDiagnostics(): Promise<{ filename: string; blob: Blob }> {
     return this.run(() => ({ filename: 'tuxmail-diagnose.zip', blob: new Blob(['mock'], { type: 'application/zip' }) }));
   }

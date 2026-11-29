@@ -69,6 +69,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
       sec('appearance', ['settings.appearance', 'settings.theme', 'settings.themes.dark', 'settings.themes.light', 'settings.density', 'settings.defaultView', 'mail.view.chat', 'mail.view.hybrid', 'mail.view.classic']),
       sec('window', ['settings.window.title', 'settings.window.nativeTitleBar'], { only: 'desktop' }),
       sec('update', ['settings.pages.general.sections.update', 'appUpdate.settings.auto', 'appUpdate.settings.checkNow'], { only: 'desktop' }),
+      sec('linkBrowser', ['settings.pages.general.sections.linkBrowser', 'linkBrowser.title', 'linkBrowser.choose', 'linkBrowser.reset'], { only: 'desktop' }),
       sec('shortcuts', ['settings.shortcuts', 'settings.shortcut.palette', 'settings.shortcut.compose', 'settings.shortcut.search']),
       sec('app', ['native.settings.title', 'native.settings.push', 'native.settings.server'], { only: 'native' }),
     ],

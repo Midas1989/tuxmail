@@ -56,6 +56,7 @@
   import RegionSettings from '../components/settings/RegionSettings.svelte';
   import AppearanceSettings from '../components/settings/AppearanceSettings.svelte';
   import WindowSettings from '../components/settings/WindowSettings.svelte';
+  import LinkBrowserSettings from '../components/settings/LinkBrowserSettings.svelte';
   import AppUpdateSettings from '../components/settings/AppUpdateSettings.svelte';
   import ShortcutSettings from '../components/settings/ShortcutSettings.svelte';
   import AccountList from '../components/settings/AccountList.svelte';
@@ -257,7 +258,7 @@
 
   // Offline (desktop app in server mode) the settings live on the unreachable
   // server: visible, but switched off. These work anyway: they belong to this device.
-  const WORKS_OFFLINE = new Set(['accounts/server', 'general/appearance', 'general/window', 'general/update', 'general/shortcuts', 'general/app', 'mail/storage']);
+  const WORKS_OFFLINE = new Set(['accounts/server', 'general/appearance', 'general/window', 'general/update', 'general/linkBrowser', 'general/shortcuts', 'general/app', 'mail/storage']);
 </script>
 
 <section class="settings" class:paged={!!loc.category} aria-labelledby="settings-title">
@@ -353,6 +354,7 @@
   {:else if k === 'general/appearance'}<AppearanceSettings />
   {:else if k === 'general/window'}<WindowSettings />
   {:else if k === 'general/update'}<AppUpdateSettings />
+  {:else if k === 'general/linkBrowser'}<LinkBrowserSettings />
   {:else if k === 'general/shortcuts'}<ShortcutSettings />
   {:else if k === 'general/app'}<SecuritySettings part="app" />
   {:else if k === 'accounts/list'}<AccountList />

@@ -21,12 +21,36 @@ export function isNativeShell(win: unknown = typeof window !== 'undefined' ? win
   }
 }
 
-/** Open a URL in the user's real browser (Wails) or a new tab. */
+/**
+ * Desktop app with a chosen browser for links (state/linkBrowser.svelte.ts):
+ * resolves true when that browser took the URL, false when the system
+ * default browser has to open it.
+ */
+type CustomOpener = (url: string) => Promise<boolean>;
+let customOpener: CustomOpener | null = null;
+
+export function setCustomLinkOpener(f: CustomOpener | null): void {
+  customOpener = f;
+}
+
+/** Open a URL in the user's real browser (Wails; a chosen browser if set) or a new tab. */
 export function openExternal(url: string): void {
   if (!/^https?:\/\//i.test(url)) return;
   const w = window as unknown as WailsWindow;
-  if (w.runtime?.BrowserOpenURL) w.runtime.BrowserOpenURL(url);
-  else window.open(url, '_blank', 'noopener,noreferrer');
+  const system = () => {
+    if (w.runtime?.BrowserOpenURL) w.runtime.BrowserOpenURL(url);
+    else window.open(url, '_blank', 'noopener,noreferrer');
+  };
+  if (customOpener && isWails(w)) {
+    customOpener(url).then(
+      (done) => {
+        if (!done) system();
+      },
+      system,
+    );
+    return;
+  }
+  system();
 }
 
 export interface IosEnv {

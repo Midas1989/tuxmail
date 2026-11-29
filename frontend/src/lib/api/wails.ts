@@ -837,6 +837,18 @@ export class WailsTransport implements Api {
   appUpdateRestart(): Promise<void> {
     return this.call('AppUpdateRestart');
   }
+  linkBrowser(): Promise<pim.LinkBrowserInfo> {
+    return this.call('LinkBrowser');
+  }
+  chooseLinkBrowser(): Promise<pim.LinkBrowserInfo> {
+    return this.call('ChooseLinkBrowser');
+  }
+  resetLinkBrowser(): Promise<void> {
+    return this.call('ResetLinkBrowser');
+  }
+  openLink(url: string): Promise<'custom' | 'default'> {
+    return this.call('OpenLink', url);
+  }
   async exportDiagnostics(): Promise<{ filename: string; blob: Blob; savedPath?: string }> {
     const d = await this.call<{ filename: string; mimeType: string; data: string; savedPath?: string }>('ExportDiagnostics');
     const bin = atob(d.data);

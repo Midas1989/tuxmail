@@ -7,7 +7,7 @@
 import { HttpTransport } from './http';
 import { WailsTransport, type WailsWindow } from './wails';
 import { desktopHttpOptions, type DesktopWin } from '../desktop/bridge';
-import type { AppUpdateInfo, AppUpdateResult, DeviceAuthorization, DeviceTokenResult, MailStorageEstimate, MailStorageSettings, ProvisioningImport, ServerLoginInput, VaultStatus } from '../types';
+import type { AppUpdateInfo, LinkBrowserInfo, AppUpdateResult, DeviceAuthorization, DeviceTokenResult, MailStorageEstimate, MailStorageSettings, ProvisioningImport, ServerLoginInput, VaultStatus } from '../types';
 
 export class DesktopServerTransport extends HttpTransport {
   private readonly local: WailsTransport;
@@ -47,6 +47,19 @@ export class DesktopServerTransport extends HttpTransport {
   }
   override appUpdateRestart(): Promise<void> {
     return this.local.appUpdateRestart();
+  }
+  /** The browser for links belongs to this device, whatever server it talks to. */
+  override linkBrowser(): Promise<LinkBrowserInfo> {
+    return this.local.linkBrowser();
+  }
+  override chooseLinkBrowser(): Promise<LinkBrowserInfo> {
+    return this.local.chooseLinkBrowser();
+  }
+  override resetLinkBrowser(): Promise<void> {
+    return this.local.resetLinkBrowser();
+  }
+  override openLink(url: string): Promise<'custom' | 'default'> {
+    return this.local.openLink(url);
   }
   /** The offline read cache of this device keeps older mails with header only. */
   override getMailStorageSettings(): Promise<MailStorageSettings> {

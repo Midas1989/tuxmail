@@ -1345,6 +1345,19 @@ export class HttpTransport implements Api {
   appUpdateRestart(): Promise<void> {
     return Promise.reject(new ApiError('not supported', 501, 'not_supported'));
   }
+  /** Only the desktop app (WailsTransport) can choose a browser for links. */
+  linkBrowser(): Promise<pim.LinkBrowserInfo> {
+    return Promise.resolve({ supported: false, path: '', name: '' });
+  }
+  chooseLinkBrowser(): Promise<pim.LinkBrowserInfo> {
+    return Promise.reject(new ApiError('not supported', 501, 'not_supported'));
+  }
+  resetLinkBrowser(): Promise<void> {
+    return Promise.reject(new ApiError('not supported', 501, 'not_supported'));
+  }
+  openLink(_url: string): Promise<'custom' | 'default'> {
+    return Promise.reject(new ApiError('not supported', 501, 'not_supported'));
+  }
   async messageSource(id: number): Promise<string> {
     const h: Record<string, string> = {};
     const bearer = this.authToken();

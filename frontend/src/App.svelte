@@ -34,6 +34,7 @@
   import UpdateBar from './lib/components/common/UpdateBar.svelte';
   import AppUpdateBar from './lib/components/common/AppUpdateBar.svelte';
   import { appUpdate } from './lib/state/appUpdate.svelte';
+  import { linkBrowser } from './lib/state/linkBrowser.svelte';
   import { updateWatch } from './lib/state/updateWatch.svelte';
   import ConnectionBar from './lib/components/common/ConnectionBar.svelte';
   import ServerConnectWizard from './lib/components/settings/ServerConnectWizard.svelte';
@@ -59,6 +60,7 @@
     void desktopWindow.init();
     const stopSecurity = security.start(); // web client: forced two-factor set-up for administrators
     const stopUpdates = updateWatch.start(); // web client: notice when the server serves a newer client
+    void linkBrowser.start(app.api); // desktop app: optional browser for links
     const stopAppUpdate = appUpdate.start(app.api); // desktop app: notice for a newer release
     const stopConnection = connection.start(); // desktop app: connection to a TuxMail server
     connection.onAttention = () => app.toast(t('connection.attention'), { label: t('connection.attentionOpen'), run: () => (location.hash = '#/settings/accounts/server') });

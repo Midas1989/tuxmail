@@ -162,6 +162,7 @@ type App struct {
 	comfort   *comfortState // comfort_state.go (spam, categories, S/MIME, PDF, ...)
 	diag      diagState     // diagnostics.go
 	upd       appUpdater    // appupdate.go (desktop: update of the app itself)
+	lb        linkBrowser   // linkbrowser.go (desktop: browser for links)
 
 	probeLimit *tokenBucket // account test / discovery (ratelimit.go)
 	syncMu     sync.Mutex

@@ -1645,7 +1645,8 @@
           "window": "Window",
           "shortcuts": "Keyboard shortcuts",
           "app": "App",
-          "update": "Updates"
+          "update": "Updates",
+          "linkBrowser": "Browser for links"
         },
         "shortcutsIntro": "Keyboard shortcuts of the mail and chat views.",
         "appearanceIntro": "Colour theme, list density and the default mail view."
@@ -4595,5 +4596,12 @@
       "methodPackage": "The package is downloaded and verified; you run the install command yourself.",
       "methodBrowser": "There is no package for this installation; the page of the version is opened."
     }
+  },
+  "linkBrowser": {
+    "title": "Browser for links",
+    "hint": "Links in mails open in your system default browser. If you like, use a specific program instead.",
+    "system": "System default",
+    "choose": "Choose another browser …",
+    "reset": "Use system default"
   }
 }

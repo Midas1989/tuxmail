@@ -578,6 +578,13 @@ export interface Api {
   appUpdateInstall(): Promise<AppUpdateResult>;
   /** After action "restart": starts the replaced AppImage; the caller then quits this instance. */
   appUpdateRestart(): Promise<void>;
+  /** Desktop app only (other transports answer supported: false): browser for links. */
+  linkBrowser(): Promise<pim.LinkBrowserInfo>;
+  /** Opens a native file dialog (the web view never passes a path); stores the program if it is usable. */
+  chooseLinkBrowser(): Promise<pim.LinkBrowserInfo>;
+  resetLinkBrowser(): Promise<void>;
+  /** http(s) only. "custom": the chosen browser was started; "default": the caller opens it with the system browser. */
+  openLink(url: string): Promise<'custom' | 'default'>;
 }
 
 // --- Mail protocols ---

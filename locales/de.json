@@ -1644,7 +1644,8 @@
           "window": "Fenster",
           "shortcuts": "Tastenkürzel",
           "app": "App",
-          "update": "Updates"
+          "update": "Updates",
+          "linkBrowser": "Browser für Links"
         },
         "shortcutsIntro": "Tastenkürzel der Mail- und Chat-Ansicht.",
         "appearanceIntro": "Farbschema, Listendichte und die Standardansicht für Mails."
@@ -4594,5 +4595,12 @@
       "methodPackage": "Das Paket wird geladen und geprüft; den Installationsbefehl führst du selbst aus.",
       "methodBrowser": "Für diese Installation gibt es kein Paket; die Seite der Version wird geöffnet."
     }
+  },
+  "linkBrowser": {
+    "title": "Browser für Links",
+    "hint": "Links in Mails öffnen sich im Systemstandard-Browser. Wenn du möchtest, nimmst du stattdessen ein bestimmtes Programm.",
+    "system": "Systemstandard",
+    "choose": "Anderen Browser wählen …",
+    "reset": "Systemstandard verwenden"
   }
 }

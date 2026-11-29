@@ -2676,6 +2676,18 @@ export interface MailStorageEstimate {
 }
 
 // ---------------------------------------------------------------------------
+// Browser for links (desktop app only, internal/app LinkBrowserInfo)
+// ---------------------------------------------------------------------------
+
+export interface LinkBrowserInfo {
+  /** False outside the desktop app. */
+  supported: boolean;
+  /** Chosen program; empty: system default browser. */
+  path: string;
+  name: string;
+}
+
+// ---------------------------------------------------------------------------
 // Update of the desktop app itself (internal/app AppUpdateInfo / AppUpdateResult)
 // ---------------------------------------------------------------------------
 
