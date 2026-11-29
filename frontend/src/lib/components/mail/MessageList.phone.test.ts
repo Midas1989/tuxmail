@@ -29,6 +29,8 @@ vi.mock('../../state', () => {
     messages: [msg(1), msg(2), msg(3)],
     messagesTotal: 3,
     messagesLoading: false,
+    serverHitsShown: [],
+    serverSearchingNow: false,
     listSync: null,
     search: '',
     sel: { kind: 'unified', role: 'inbox' },

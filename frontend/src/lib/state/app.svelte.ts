@@ -70,6 +70,9 @@ export type SidebarSel =
   | { kind: 'searchFolder'; searchFolderId: number };
 
 /** Stable key of a sidebar selection (per-folder view defaults). */
+/** Shortest quick search text that is also sent to the mail servers. */
+export const SERVER_SEARCH_MIN = 3;
+
 export function selKey(s: SidebarSel): string {
   switch (s.kind) {
     case 'unified':
@@ -214,6 +217,14 @@ export class AppState {
   messagesLoading = $state(false);
   /** Bumped by every full load of the mail list; results of older loads (also "load more") are discarded. */
   private listGen = 0;
+  /**
+   * Quick search, second step: header-only mails the mail servers found by their content (below the local
+   * result). serverHitsKey names the search (text + scope) they belong to; stale answers are dropped.
+   */
+  serverHits = $state<MessageSummary[]>([]);
+  serverHitsKey = $state('');
+  serverSearching = $state(false);
+  private serverGen = 0;
   selectedMessageId = $state<number | null>(null);
   message = $state<MessageDetail | null>(null);
   /** Incremented to ask the list to scroll the selected row into view. */
@@ -805,11 +816,59 @@ export class AppState {
     }
     if (this.route !== 'mail') this.navigate('mail');
     await this.reloadList();
+    void this.loadServerHits();
   }
 
   async setSearch(q: string): Promise<void> {
     this.search = q;
+    const key = this.serverSearchKey();
+    if (key !== this.serverHitsKey) {
+      this.serverGen++;
+      this.serverHits = [];
+      this.serverHitsKey = '';
+      this.serverSearching = false;
+    }
     await this.reloadList({ keepSelection: true });
+    void this.loadServerHits();
+  }
+
+  /** Server hits of the current quick search that are not in the local list (also while still searching: none yet). */
+  get serverHitsShown(): MessageSummary[] {
+    if (!this.serverHitsKey || this.serverHitsKey !== this.serverSearchKey()) return [];
+    const have = new Set(this.messages.map((m) => m.id));
+    return this.serverHits.filter((m) => !have.has(m.id));
+  }
+
+  /** Whether the mail servers are being asked for the current quick search. */
+  get serverSearchingNow(): boolean {
+    return this.serverSearching && !!this.serverHitsKey && this.serverHitsKey === this.serverSearchKey();
+  }
+
+  /** Key of the running quick search ('' when the text is too short or the view has no message list). */
+  private serverSearchKey(): string {
+    const q = this.search.trim();
+    if ([...q].length < SERVER_SEARCH_MIN || !this.messageListView) return '';
+    return `${selKey(this.sel)}|${q}`;
+  }
+
+  /** Asks the mail servers for the current quick search; the local result is already shown. */
+  async loadServerHits(): Promise<void> {
+    const key = this.serverSearchKey();
+    if (!key) return;
+    if (key === this.serverHitsKey) return;
+    const gen = ++this.serverGen;
+    this.serverHits = [];
+    this.serverHitsKey = key;
+    this.serverSearching = true;
+    try {
+      const hits = await this.api.searchServerHits(this.search.trim(), this.messageScope());
+      if (gen !== this.serverGen) return; // another search or scope meanwhile
+      this.serverHits = hits;
+    } catch {
+      // best effort: the local result stands
+    } finally {
+      if (gen === this.serverGen) this.serverSearching = false;
+    }
   }
 
   async reloadList(opts: { keepSelection?: boolean } = {}): Promise<void> {
@@ -906,7 +965,7 @@ export class AppState {
       return;
     }
     if (opts.scroll) this.listScrollTick++;
-    const summary = this.messages.find((m) => m.id === id);
+    const summary = this.messages.find((m) => m.id === id) ?? this.serverHits.find((m) => m.id === id);
     if (summary?.headersOnly) {
       // Header and preview right away; the content follows (may take a moment).
       this.message = { ...summary, inReplyTo: [], references: [], attachments: [], text: summary.preview };

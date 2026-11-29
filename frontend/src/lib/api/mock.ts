@@ -5,7 +5,7 @@
 // serves as an executable specification of the semantics the Go core has to
 // provide (conversation grouping, person views, selection mapping, events).
 
-import type { Api, ConversationQuery, ConversationRef, ItemsQuery, MessageQuery, TransportKind, Unsubscribe } from './api';
+import type { Api, ConversationQuery, ConversationRef, ItemsQuery, MessageQuery, MessageScope, TransportKind, Unsubscribe } from './api';
 import { MockPim } from './mockPim';
 import { MockSecurity, type MockSecurityOptions } from './mockSecurity';
 import type { AuthConfigInfo, AuthMe, AuthProfileUpdate, AuthSession, AuthUser, PasswordChange, Reauth, TotpEnrollment } from './security';
@@ -777,6 +777,11 @@ export class MockTransport implements Api {
         return { ...f, total: inF.length, unread: inF.filter((m) => !m.flags.includes(SEEN)).length };
       });
     return this.reply(result);
+  }
+
+  /** The mock keeps every mail completely: there is nothing the "mail server" could add. */
+  searchServerHits(_search: string, _scope: MessageScope): Promise<MessageSummary[]> {
+    return this.reply([]);
   }
 
   listMessages(q: MessageQuery): Promise<Page<MessageSummary>> {

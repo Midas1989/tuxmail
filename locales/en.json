@@ -129,6 +129,8 @@
       "label": "Message list",
       "noResults": "No results",
       "noResultsHint": "Try a different search term.",
+      "serverHits": "Found on the mail server",
+      "serverSearching": "Searching the mail server …",
       "noSubject": "(no subject)",
       "toPrefix": "To: {names}",
       "unknownSender": "Unknown",

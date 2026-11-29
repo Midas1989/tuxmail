@@ -277,7 +277,7 @@
     {/if}
     {#if total === 0 && !app.search && app.listSync}
       <ListSyncState status={app.listSync} />
-    {:else if total === 0 && !app.messagesLoading}
+    {:else if total === 0 && !app.messagesLoading && !app.serverHitsShown.length}
       <div class="empty">
         <Inbox size={36} strokeWidth={1.4} aria-hidden="true" />
         <p class="e1">{app.search ? t('mail.list.noResults') : t('mail.list.empty')}</p>
@@ -366,6 +366,37 @@
         </div>
       {/each}
     </div>
+    {#if app.serverHitsShown.length || app.serverSearchingNow}
+      <div class="srv-sep" data-testid="server-hits-sep" role="separator">
+        <span>{app.serverHitsShown.length ? t('mail.list.serverHits') : t('mail.list.serverSearching')}</span>
+      </div>
+      {#each app.serverHitsShown as m (m.id)}
+        <div
+          id="msg-{m.id}"
+          class="srv-row"
+          class:selected={m.id === app.selectedMessageId}
+          role="option"
+          aria-selected={m.id === app.selectedMessageId}
+          data-testid="server-hit"
+          onclick={() => void app.selectMessage(m.id)}
+          ondblclick={() => app.openMailWindow(m.id)}
+          onkeydown={() => {}}
+          tabindex="-1"
+        >
+          {#if prefs.density !== 'compact'}
+            <span class="av"><Avatar name={who(m)} seed={m.from[0]?.email} size={34} /></span>
+          {/if}
+          <div class="body">
+            <div class="l1">
+              <span class="from">{who(m)}</span>
+              <time class="date" datetime={m.date}>{formatListDate(m.date)}</time>
+            </div>
+            <div class="l2"><span class="subject">{m.subject || t('mail.list.noSubject')}</span></div>
+            {#if prefs.density !== 'compact'}<div class="l3">{m.preview}</div>{/if}
+          </div>
+        </div>
+      {/each}
+    {/if}
   </div>
 </section>
 {#if bulkMore}
@@ -521,6 +552,30 @@
     background: var(--tm-surface-2);
   }
   .row.selected {
+    background: var(--tm-accent-soft);
+  }
+  .srv-sep {
+    padding: 6px var(--tm-pad-x);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--tm-muted);
+    background: var(--tm-surface-2);
+    border-top: 1px solid var(--tm-line);
+    border-bottom: 1px solid var(--tm-line);
+  }
+  .srv-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: var(--tm-pad-y) var(--tm-pad-x) var(--tm-pad-y) calc(var(--tm-pad-x) + 4px);
+    border-bottom: 1px solid var(--tm-line);
+    cursor: default;
+    box-sizing: border-box;
+  }
+  .srv-row:hover {
+    background: var(--tm-surface-2);
+  }
+  .srv-row.selected {
     background: var(--tm-accent-soft);
   }
   .acc-bar {

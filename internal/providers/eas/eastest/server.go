@@ -91,6 +91,9 @@ type Server struct {
 	MaxPingWait time.Duration
 	// MinHeartbeat makes Ping answer status 5 for shorter heartbeats.
 	MinHeartbeat int
+	// SearchServerIDs makes mailbox search results carry AirSync:ServerId
+	// (some servers do; Exchange names results by LongId only).
+	SearchServerIDs bool
 
 	mu         sync.Mutex
 	folders    map[string]*folder
@@ -1151,8 +1154,13 @@ func (s *Server) search(req *wbxml.Node) *wbxml.Node {
 			}
 			for sid, it := range s.folders[fid].items {
 				if it.MIME != nil && strings.Contains(strings.ToLower(string(it.MIME)), q) {
-					store.Add(wbxml.E("Search:Result", wbxml.S("AirSync:Class", "Email"), wbxml.S("Search:LongId", fid+":"+sid),
-						wbxml.S("AirSync:CollectionId", fid), wbxml.E("Search:Properties", mailData(it, nil).Children...)))
+					res := wbxml.E("Search:Result", wbxml.S("AirSync:Class", "Email"), wbxml.S("Search:LongId", fid+":"+sid),
+						wbxml.S("AirSync:CollectionId", fid))
+					if s.SearchServerIDs {
+						res.Add(wbxml.S("AirSync:ServerId", sid))
+					}
+					res.Add(wbxml.E("Search:Properties", mailData(it, nil).Children...))
+					store.Add(res)
 				}
 			}
 		}
