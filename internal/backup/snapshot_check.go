@@ -92,7 +92,7 @@ func CheckSnapshot(ctx context.Context, path string) error {
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("%w: %w: %v", ErrTampered, ErrBadSnapshot, err)
 	}
-	rows.Close()
+	_ = rows.Close()
 
 	var res string
 	if err := db.QueryRowContext(ctx, `PRAGMA quick_check(1)`).Scan(&res); err != nil || res != "ok" {

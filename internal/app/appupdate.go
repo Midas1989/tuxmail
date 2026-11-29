@@ -289,7 +289,7 @@ func (a *App) AppUpdateInstall(ctx context.Context) (AppUpdateResult, error) {
 		if err := update.ReplaceFile(path, target); err != nil {
 			return AppUpdateResult{}, Errorf(http.StatusInternalServerError, CodeInternal, "%s", err.Error())
 		}
-		os.Remove(path)
+		_ = os.Remove(path)
 		out.Path = target
 		out.Action = "restart"
 	case update.FormatDeb, update.FormatRPM:
@@ -307,7 +307,7 @@ func (u *appUpdater) appImagePath() (string, error) {
 	if p == "" || !filepath.IsAbs(p) {
 		return "", Errorf(http.StatusConflict, CodeConflict, "this is not a running AppImage")
 	}
-	if fi, err := os.Stat(p); err != nil || !fi.Mode().IsRegular() {
+	if fi, err := os.Stat(p); err != nil || !fi.Mode().IsRegular() { // #nosec G703 -- $APPIMAGE is set by the AppImage runtime for this process
 		return "", Errorf(http.StatusConflict, CodeConflict, "the AppImage file is not there")
 	}
 	return p, nil

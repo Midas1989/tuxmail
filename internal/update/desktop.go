@@ -199,7 +199,7 @@ func (d *Downloader) get(ctx context.Context, rawURL string) (*http.Response, er
 		return nil, fmt.Errorf("update: download: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		return nil, fmt.Errorf("update: download: %s", resp.Status)
 	}
 	return resp, nil
@@ -228,7 +228,7 @@ func (d *Downloader) Fetch(ctx context.Context, version, name, dir string) (stri
 		return "", err
 	}
 	sums, err := ParseChecksums(resp.Body)
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if err != nil {
 		return "", err
 	}
@@ -254,8 +254,8 @@ func (d *Downloader) Fetch(ctx context.Context, version, name, dir string) (stri
 	}
 	tmp := f.Name()
 	fail := func(err error) (string, error) {
-		f.Close()
-		os.Remove(tmp)
+		_ = f.Close()
+		_ = os.Remove(tmp)
 		return "", err
 	}
 	n, err := io.Copy(f, io.LimitReader(resp.Body, limit+1))
@@ -266,17 +266,17 @@ func (d *Downloader) Fetch(ctx context.Context, version, name, dir string) (stri
 		return fail(fmt.Errorf("update: %s is larger than %d bytes", name, limit))
 	}
 	if err := f.Close(); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return "", err
 	}
 	if err := VerifyFile(tmp, want); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return "", err
 	}
 	final := filepath.Join(dir, name)
-	os.Remove(final)
+	_ = os.Remove(final)
 	if err := os.Rename(tmp, final); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return "", err
 	}
 	return final, nil
@@ -295,7 +295,7 @@ func CleanDir(dir string, maxAge time.Duration) {
 			continue
 		}
 		if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > maxAge {
-			os.Remove(filepath.Join(dir, n))
+			_ = os.Remove(filepath.Join(dir, n))
 		}
 	}
 }
@@ -304,7 +304,7 @@ func CleanDir(dir string, maxAge time.Duration) {
 // written next to target (same file system), made executable and renamed
 // over it. A running AppImage keeps working (its old file stays open).
 func ReplaceFile(src, target string) error {
-	in, err := os.Open(src)
+	in, err := os.Open(src) // #nosec G304 -- src is our own verified download in the temp dir
 	if err != nil {
 		return err
 	}
@@ -315,20 +315,20 @@ func ReplaceFile(src, target string) error {
 	}
 	name := tmp.Name()
 	if _, err := io.Copy(tmp, in); err != nil {
-		tmp.Close()
-		os.Remove(name)
+		_ = tmp.Close()
+		_ = os.Remove(name)
 		return err
 	}
 	if err := tmp.Close(); err != nil {
-		os.Remove(name)
+		_ = os.Remove(name)
 		return err
 	}
-	if err := os.Chmod(name, 0o755); err != nil {
-		os.Remove(name)
+	if err := os.Chmod(name, 0o755); err != nil { // #nosec G302 -- the replaced AppImage must be executable
+		_ = os.Remove(name)
 		return err
 	}
 	if err := os.Rename(name, target); err != nil {
-		os.Remove(name)
+		_ = os.Remove(name)
 		return err
 	}
 	return nil

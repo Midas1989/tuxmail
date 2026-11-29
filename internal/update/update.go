@@ -245,7 +245,7 @@ func (c *Checker) fetch(ctx context.Context) (Release, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		io.Copy(io.Discard, io.LimitReader(resp.Body, maxBody))
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxBody))
 		return Release{}, fmt.Errorf("update: release check: %s", resp.Status)
 	}
 	var raw apiRelease
@@ -280,7 +280,7 @@ func ParseChecksums(r io.Reader) (map[string]string, error) {
 
 // VerifyFile compares the SHA-256 of the file at path with want (hex).
 func VerifyFile(path, want string) error {
-	f, err := os.Open(path)
+	f, err := os.Open(path) // #nosec G304 -- path of our own download, chosen by the caller
 	if err != nil {
 		return err
 	}
