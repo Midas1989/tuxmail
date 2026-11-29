@@ -1398,7 +1398,8 @@
         "server": "Server",
         "identities": "Identitäten",
         "folders": "Ordner",
-        "advanced": "Erweitert"
+        "advanced": "Erweitert",
+        "collections": "Kalender & Adressbücher"
       },
       "displayName": "Anzeigename",
       "color": "Farbe",
@@ -1860,6 +1861,18 @@
       "progressPaused": "Nachladen angehalten – noch etwa {count} Mails ({size}).",
       "pause": "Anhalten",
       "resume": "Fortsetzen"
+    },
+    "davCollections": {
+      "calendars": "Kalender",
+      "addressBooks": "Adressbücher",
+      "readOnly": "nur lesen",
+      "none": "Keine gefunden.",
+      "loading": "Wird vom Server geladen …",
+      "save": "Auswahl übernehmen",
+      "saved": "Auswahl gespeichert.",
+      "hint": "Abgewählte Sammlungen werden nicht mehr synchronisiert und von diesem Gerät entfernt. Auf dem Server bleiben sie unverändert; beim erneuten Auswählen werden sie neu geladen.",
+      "pick": "{name} synchronisieren",
+      "accountHeading": "Server-Sammlungen von {name}"
     }
   },
   "search": {
@@ -2881,7 +2894,20 @@
       "failed": "Anmeldung fehlgeschlagen.",
       "errServer": "Bitte die Server-Adresse eingeben.",
       "errTotp": "Der Code wurde nicht akzeptiert. Bitte erneut versuchen.",
-      "wizardTitle": "Stattdessen ein Cloud-Konto hinzufügen"
+      "wizardTitle": "Stattdessen ein Cloud-Konto hinzufügen",
+      "davSetup": {
+        "title": "Kalender und Kontakte einrichten",
+        "ask": "Kalender und Kontakte von Nextcloud auch einrichten?",
+        "askHint": "TuxMail verwendet dafür dieselbe Anmeldung. Du kannst die Auswahl später in den Einstellungen unter „Kalender & Kontakte“ ändern.",
+        "yes": "Ja, einrichten",
+        "no": "Nein, später",
+        "button": "Kalender und Kontakte aus Nextcloud einrichten",
+        "loading": "Kalender und Adressbücher werden gesucht …",
+        "empty": "Auf dem Server wurden keine Kalender oder Adressbücher gefunden.",
+        "confirm": "Einrichten",
+        "done": "Kalender und Kontakte von {name} werden synchronisiert.",
+        "none": "Wähle mindestens einen Kalender oder ein Adressbuch."
+      }
     },
     "share": {
       "title": "„{name}“ freigeben",

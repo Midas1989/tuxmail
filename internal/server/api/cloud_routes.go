@@ -24,6 +24,15 @@ func cloudRoutes() []Route {
 		{"GET /api/cloud/login/{flowId}", func(w w, r r, a A) { send(w)(a.PollCloudLogin(r.Context(), r.PathValue("flowId"))) }},
 		{"DELETE /api/cloud/login/{flowId}", func(w w, r r, a A) { done(w, a.CancelCloudLogin(r.Context(), r.PathValue("flowId"))) }},
 		{"GET /api/cloud/oauth/callback", cloudOAuthCallback},
+		{"GET /api/cloud/accounts/{id}/dav", withID(func(w w, r r, a A, id int64) { send(w)(a.DiscoverCloudDav(r.Context(), id)) })},
+		{"POST /api/cloud/dav", jsonHandler(func(w w, r r, a A, in app.CloudDavSetupInput) {
+			acc, err := a.SetupCloudDav(r.Context(), in)
+			if err != nil {
+				writeErr(w, err)
+				return
+			}
+			writeJSON(w, http.StatusCreated, acc)
+		})},
 		{"GET /api/cloud/accounts/{id}/files", withID(func(w w, r r, a A, id int64) {
 			send(w)(a.ListCloudFiles(r.Context(), id, r.URL.Query().Get("path")))
 		})},

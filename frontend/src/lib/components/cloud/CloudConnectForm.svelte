@@ -23,6 +23,7 @@
   import { isNativeShell, openExternal } from '../../platform';
   import type { CloudAccount, CloudLoginFlow, CloudLoginInput } from '../../types';
   import ProviderIcon from './ProviderIcon.svelte';
+  import CloudDavSetup from './CloudDavSetup.svelte';
 
   interface Props {
     provider?: CloudAccountProvider;
@@ -44,6 +45,9 @@
   let error = $state<string | null>(null);
   let flow = $state<CloudLoginFlow | null>(null);
   let done = $state<CloudAccount | null>(null);
+  /** After connecting Nextcloud: offer calendars and contacts (ask -> setup -> finished). */
+  let davStep = $state<'ask' | 'setup' | 'finished'>('ask');
+  const offering = $derived(!!done && done.provider === 'nextcloud' && !!done.dav && !done.dav.accountId && davStep !== 'finished');
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   onDestroy(() => {
@@ -130,7 +134,22 @@
 {#if done}
   <div class="done">
     <p class="ok"><CircleCheck size={20} /> {t('cloud.connect.done', { name: done.displayName })}</p>
-    {#if done.dav}
+    {#if offering}
+      <div class="offer">
+        {#if davStep === 'ask'}
+          <strong>{t('cloud.connect.davSetup.ask')}</strong>
+          <p>{t('cloud.connect.davSetup.askHint')}</p>
+          <div class="row-actions">
+            <button class="btn" onclick={() => (davStep = 'finished')}>{t('cloud.connect.davSetup.no')}</button>
+            <button class="btn btn-primary" onclick={() => (davStep = 'setup')} data-autofocus>{t('cloud.connect.davSetup.yes')}</button>
+          </div>
+        {:else}
+          <strong>{t('cloud.connect.davSetup.title')}</strong>
+          <CloudDavSetup account={done} ondone={() => (davStep = 'finished')} />
+        {/if}
+      </div>
+    {/if}
+    {#if done.dav && !offering}
       <div class="dav">
         <strong>{t('files.dav.title')}</strong>
         <p>{t('files.dav.hint')}</p>
@@ -138,9 +157,11 @@
         <code>{done.dav.carddav}</code>
       </div>
     {/if}
-    <div class="row-actions">
-      <button class="btn btn-primary" onclick={() => ondone(done!)} data-autofocus>{t('cloud.connect.finish')}</button>
-    </div>
+    {#if !offering}
+      <div class="row-actions">
+        <button class="btn btn-primary" onclick={() => ondone(done!)} data-autofocus>{t('cloud.connect.finish')}</button>
+      </div>
+    {/if}
   </div>
 {:else if flow?.status === 'pending'}
   <div class="waiting" aria-live="polite">
@@ -264,6 +285,19 @@
     margin: 0;
     color: var(--tm-success);
     font-weight: 600;
+  }
+  .offer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--tm-radius);
+    background: var(--tm-accent-soft);
+  }
+  .offer p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--tm-muted);
   }
   .dav {
     display: flex;

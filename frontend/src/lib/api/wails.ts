@@ -696,6 +696,18 @@ export class WailsTransport implements Api {
   addDavAccount(input: pim.DavAccountInput): Promise<Account> {
     return this.call('AddDavAccount', input);
   }
+  discoverCloudDav(cloudAccountId: number): Promise<pim.DavCollections> {
+    return this.call('DiscoverCloudDav', cloudAccountId);
+  }
+  setupCloudDav(input: pim.CloudDavSetupInput): Promise<Account> {
+    return this.call('SetupCloudDav', input);
+  }
+  listAccountDavCollections(accountId: number): Promise<pim.DavCollections> {
+    return this.call('ListAccountDavCollections', accountId);
+  }
+  setAccountDavCollections(accountId: number, input: pim.DavSelectionInput): Promise<pim.DavCollections> {
+    return this.call('SetAccountDavCollections', accountId, input);
+  }
   listTasks(query: pim.TaskQuery): Promise<pim.PimTask[]> {
     return this.call('ListTasks', query);
   }

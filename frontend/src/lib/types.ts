@@ -1789,6 +1789,35 @@ export interface FreeBusy {
   busy: TimeSlot[];
 }
 
+/** A calendar or address book on a CalDAV/CardDAV server. */
+export interface DavCollection {
+  url: string;
+  name: string;
+  description?: string;
+  color?: string;
+  readOnly?: boolean;
+  /** Synced (or, when discovered for a new account, preselected). */
+  enabled: boolean;
+}
+
+export interface DavCollections {
+  calendars: DavCollection[];
+  addressBooks: DavCollection[];
+}
+
+/** Creates the CalDAV/CardDAV account of a Nextcloud account (URLs from discovery). */
+export interface CloudDavSetupInput {
+  cloudAccountId: number;
+  calendars: string[];
+  addressBooks: string[];
+}
+
+/** URLs of the collections to sync. */
+export interface DavSelectionInput {
+  calendars: string[];
+  addressBooks: string[];
+}
+
 export interface DavAccountInput {
   displayName: string;
   url: string;
@@ -2182,7 +2211,7 @@ export interface CloudAccount {
   user?: string;
   capabilities: CloudCaps;
   /** CalDAV/CardDAV of the same Nextcloud account (offered to calendar/contacts). */
-  dav?: { caldav: string; carddav: string };
+  dav?: { caldav: string; carddav: string; /** CalDAV/CardDAV account created from this account (none yet: unset). */ accountId?: number };
   /** Base directory of attachments sent as links. */
   uploadDir?: string;
 }

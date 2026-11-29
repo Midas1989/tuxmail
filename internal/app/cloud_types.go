@@ -24,6 +24,9 @@ type CloudCaps struct {
 type CloudDAV struct {
 	CalDAV  string `json:"caldav"`
 	CardDAV string `json:"carddav"`
+	// AccountID is the CalDAV/CardDAV account created from this cloud
+	// account (0: none yet).
+	AccountID int64 `json:"accountId,omitempty"`
 }
 
 // CloudAccount is a configured cloud account.

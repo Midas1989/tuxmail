@@ -90,6 +90,14 @@ func pimRoutes() []Route {
 			}
 			writeJSON(w, http.StatusCreated, acc)
 		})},
+		{"GET /api/accounts/{id}/dav-collections", withID(func(w w, r r, a A, id int64) { send(w)(a.ListAccountDavCollections(r.Context(), id)) })},
+		{"PUT /api/accounts/{id}/dav-collections", withID(func(w w, r r, a A, id int64) {
+			var in app.DavSelectionInput
+			if !readJSON(w, r, &in) {
+				return
+			}
+			send(w)(a.SetAccountDavCollections(r.Context(), id, in))
+		})},
 
 		// Tasks
 		{"GET /api/tasks", func(w w, r r, a A) {

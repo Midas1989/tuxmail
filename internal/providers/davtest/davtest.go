@@ -152,7 +152,21 @@ func (s *Store) remove(p string) {
 // CalendarPath is the calendar of the CalDAV test server.
 const CalendarPath = "/alice/calendars/work/"
 
-type calBackend struct{ s *Store }
+// SecondCalendarPath is the second calendar (Options.Second).
+const SecondCalendarPath = "/alice/calendars/private/"
+
+type calBackend struct {
+	s      *Store
+	second bool
+}
+
+func (b calBackend) all() []caldav.Calendar {
+	out := []caldav.Calendar{{Path: CalendarPath, Name: "Work", SupportedComponentSet: []string{"VEVENT", "VTODO"}}}
+	if b.second {
+		out = append(out, caldav.Calendar{Path: SecondCalendarPath, Name: "Private", SupportedComponentSet: []string{"VEVENT", "VTODO"}})
+	}
+	return out
+}
 
 func (b calBackend) CurrentUserPrincipal(context.Context) (string, error) { return Principal, nil }
 func (b calBackend) CalendarHomeSetPath(context.Context) (string, error) {
@@ -160,13 +174,15 @@ func (b calBackend) CalendarHomeSetPath(context.Context) (string, error) {
 }
 func (b calBackend) CreateCalendar(context.Context, *caldav.Calendar) error { return nil }
 func (b calBackend) ListCalendars(context.Context) ([]caldav.Calendar, error) {
-	return []caldav.Calendar{{Path: CalendarPath, Name: "Work", SupportedComponentSet: []string{"VEVENT", "VTODO"}}}, nil
+	return b.all(), nil
 }
 func (b calBackend) GetCalendar(_ context.Context, p string) (*caldav.Calendar, error) {
-	if strings.TrimSuffix(p, "/")+"/" != CalendarPath {
-		return nil, webdav.NewHTTPError(http.StatusNotFound, fmt.Errorf("no calendar"))
+	for _, c := range b.all() {
+		if strings.TrimSuffix(p, "/")+"/" == c.Path {
+			return &c, nil
+		}
 	}
-	return &caldav.Calendar{Path: CalendarPath, Name: "Work", SupportedComponentSet: []string{"VEVENT", "VTODO"}}, nil
+	return nil, webdav.NewHTTPError(http.StatusNotFound, fmt.Errorf("no calendar"))
 }
 
 func calObj(p string, o *object) (*caldav.CalendarObject, error) {
@@ -223,20 +239,36 @@ func (b calBackend) DeleteCalendarObject(_ context.Context, p string) error {
 // AddressBookPath is the address book of the CardDAV test server.
 const AddressBookPath = "/alice/contacts/default/"
 
-type cardBackend struct{ s *Store }
+// SecondAddressBookPath is the second address book (Options.Second).
+const SecondAddressBookPath = "/alice/contacts/family/"
+
+type cardBackend struct {
+	s      *Store
+	second bool
+}
+
+func (b cardBackend) all() []carddav.AddressBook {
+	out := []carddav.AddressBook{{Path: AddressBookPath, Name: "Contacts"}}
+	if b.second {
+		out = append(out, carddav.AddressBook{Path: SecondAddressBookPath, Name: "Family"})
+	}
+	return out
+}
 
 func (b cardBackend) CurrentUserPrincipal(context.Context) (string, error) { return Principal, nil }
 func (b cardBackend) AddressBookHomeSetPath(context.Context) (string, error) {
 	return "/alice/contacts/", nil
 }
 func (b cardBackend) ListAddressBooks(context.Context) ([]carddav.AddressBook, error) {
-	return []carddav.AddressBook{{Path: AddressBookPath, Name: "Contacts"}}, nil
+	return b.all(), nil
 }
 func (b cardBackend) GetAddressBook(_ context.Context, p string) (*carddav.AddressBook, error) {
-	if strings.TrimSuffix(p, "/")+"/" != AddressBookPath {
-		return nil, webdav.NewHTTPError(http.StatusNotFound, fmt.Errorf("no address book"))
+	for _, c := range b.all() {
+		if strings.TrimSuffix(p, "/")+"/" == c.Path {
+			return &c, nil
+		}
 	}
-	return &carddav.AddressBook{Path: AddressBookPath, Name: "Contacts"}, nil
+	return nil, webdav.NewHTTPError(http.StatusNotFound, fmt.Errorf("no address book"))
 }
 func (b cardBackend) CreateAddressBook(context.Context, *carddav.AddressBook) error { return nil }
 func (b cardBackend) DeleteAddressBook(context.Context, string) error               { return nil }
@@ -298,6 +330,9 @@ type Options struct {
 	SyncCollection bool
 	// Busy maps attendee addresses to busy periods for the outbox.
 	Busy map[string][][2]time.Time
+	// Second adds a second calendar (SecondCalendarPath) or address book
+	// (SecondAddressBookPath).
+	Second bool
 	// Username/Password require basic auth when set.
 	Username, Password string
 }
@@ -315,7 +350,7 @@ type Server struct {
 // NewCalDAV starts a CalDAV server.
 func NewCalDAV(opts Options) *Server {
 	s := &Server{Store: newStore(), opts: opts}
-	h := &caldav.Handler{Backend: calBackend{s.Store}}
+	h := &caldav.Handler{Backend: calBackend{s: s.Store, second: opts.Second}}
 	s.Server = httptest.NewServer(s.wrap(h))
 	s.Outbox = s.URL + "/alice/outbox/"
 	return s
@@ -324,7 +359,7 @@ func NewCalDAV(opts Options) *Server {
 // NewCardDAV starts a CardDAV server.
 func NewCardDAV(opts Options) *Server {
 	s := &Server{Store: newStore(), opts: opts}
-	h := &carddav.Handler{Backend: cardBackend{s.Store}}
+	h := &carddav.Handler{Backend: cardBackend{s: s.Store, second: opts.Second}}
 	s.Server = httptest.NewServer(s.wrap(h))
 	return s
 }

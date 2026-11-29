@@ -1399,7 +1399,8 @@
         "server": "Server",
         "identities": "Identities",
         "folders": "Folders",
-        "advanced": "Advanced"
+        "advanced": "Advanced",
+        "collections": "Calendars & address books"
       },
       "displayName": "Display name",
       "color": "Color",
@@ -1861,6 +1862,18 @@
       "progressPaused": "Download paused – about {count} mails ({size}) left.",
       "pause": "Pause",
       "resume": "Resume"
+    },
+    "davCollections": {
+      "calendars": "Calendars",
+      "addressBooks": "Address books",
+      "readOnly": "read-only",
+      "none": "None found.",
+      "loading": "Loading from the server …",
+      "save": "Apply selection",
+      "saved": "Selection saved.",
+      "hint": "Deselected collections are no longer synchronized and are removed from this device. They stay unchanged on the server; selecting them again downloads them anew.",
+      "pick": "Synchronize {name}",
+      "accountHeading": "Server collections of {name}"
     }
   },
   "search": {
@@ -2882,7 +2895,20 @@
       "failed": "Sign-in failed.",
       "errServer": "Please enter the server address.",
       "errTotp": "The code was not accepted. Please try again.",
-      "wizardTitle": "Add a cloud account instead"
+      "wizardTitle": "Add a cloud account instead",
+      "davSetup": {
+        "title": "Set up calendars and contacts",
+        "ask": "Also set up calendars and contacts from Nextcloud?",
+        "askHint": "TuxMail uses the same sign-in. You can change the selection later in Settings under \"Calendars & contacts\".",
+        "yes": "Yes, set up",
+        "no": "No, later",
+        "button": "Set up calendars and contacts from Nextcloud",
+        "loading": "Looking for calendars and address books …",
+        "empty": "No calendars or address books were found on the server.",
+        "confirm": "Set up",
+        "done": "Calendars and contacts of {name} are being synchronized.",
+        "none": "Select at least one calendar or address book."
+      }
     },
     "share": {
       "title": "Share “{name}”",

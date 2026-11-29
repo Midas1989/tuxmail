@@ -198,7 +198,11 @@ func (a *App) ListCloudAccounts(ctx context.Context) ([]CloudAccount, error) {
 	out := []CloudAccount{}
 	for _, acc := range accs {
 		if isCloudKind(acc.Kind) && acc.Enabled {
-			out = append(out, a.toCloudAccount(acc))
+			ca := a.toCloudAccount(acc)
+			if ca.DAV != nil {
+				ca.DAV.AccountID = a.cloudDavAccountID(ctx, acc.ID)
+			}
+			out = append(out, ca)
 		}
 	}
 	return out, nil
@@ -310,6 +314,9 @@ func (a *App) saveCloudAccount(ctx context.Context, kind domain.AccountKind, nam
 		return CloudAccount{}, err
 	}
 	a.dropCloudClient(acc.ID)
+	if s, ok := secret.(ncSecret); ok && kind == domain.KindNextcloud {
+		a.refreshLinkedDavSecret(ctx, acc.ID, s.AppPassword)
+	}
 	a.hub.Publish(Event{Type: EventAccountUpdated, AccountID: acc.ID})
 	return a.toCloudAccount(acc), nil
 }

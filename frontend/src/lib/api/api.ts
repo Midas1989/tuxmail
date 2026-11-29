@@ -372,6 +372,14 @@ export interface Api {
   /** minutes <= 0 dismisses the reminder. */
   snoozeReminder(eventId: string, trigger: string, minutes: number): Promise<void>;
   addDavAccount(input: pim.DavAccountInput): Promise<Account>;
+  /** Calendars and address books on the server of a Nextcloud account (all enabled). */
+  discoverCloudDav(cloudAccountId: number): Promise<pim.DavCollections>;
+  /** Creates the CalDAV/CardDAV account with the Nextcloud login for the selected collections. */
+  setupCloudDav(input: pim.CloudDavSetupInput): Promise<Account>;
+  /** Collections of a CalDAV/CardDAV account; enabled = synced. */
+  listAccountDavCollections(accountId: number): Promise<pim.DavCollections>;
+  /** Syncs exactly the given collections; deselected ones are removed locally (server data stays). */
+  setAccountDavCollections(accountId: number, input: pim.DavSelectionInput): Promise<pim.DavCollections>;
   listTasks(query: pim.TaskQuery): Promise<pim.PimTask[]>;
   saveTask(input: pim.TaskInput): Promise<pim.PimTask>;
   deleteTask(id: number): Promise<void>;
