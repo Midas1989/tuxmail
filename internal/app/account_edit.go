@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/Midas1989/Mailclient/internal/domain"
+	"github.com/Midas1989/Mailclient/internal/messenger/wire"
 	"github.com/Midas1989/Mailclient/internal/oauth"
 	"github.com/Midas1989/Mailclient/internal/providers/caldav"
 	"github.com/Midas1989/Mailclient/internal/providers/carddav"
@@ -230,6 +231,9 @@ func (a *App) providerRegistry() *tsync.Registry {
 
 // accountStatus returns the sync status of an account (nil if unknown).
 func (a *App) accountStatus(ctx context.Context, id int64) *AccountStatus {
+	if st, ok := a.messengerAccountStatus(ctx, id); ok {
+		return st
+	}
 	sts, err := a.sync.Status(ctx)
 	if err != nil {
 		return nil
@@ -240,6 +244,38 @@ func (a *App) accountStatus(ctx context.Context, id int64) *AccountStatus {
 		}
 	}
 	return nil
+}
+
+// messengerAccountStatus is the status of a messenger account for the
+// account settings: the plugin's connection state and the outcome of the
+// last chat sync (the mail sync knows nothing about these accounts and
+// showed them as stopped).
+func (a *App) messengerAccountStatus(ctx context.Context, id int64) (*AccountStatus, bool) {
+	if a.msgr == nil || !a.msgr.IsMessengerAccount(ctx, id) {
+		return nil, false
+	}
+	out := &AccountStatus{AccountID: id, State: "stopped"}
+	if st, ok := a.msgr.AccountState(id); ok {
+		switch st.State {
+		case wire.StateConnected:
+			out.State = "idle"
+		case wire.StateConnecting:
+			out.State = "connecting"
+		case wire.StateError, wire.StateLoggedOut:
+			out.State, out.Error = "error", st.Error
+		case wire.StateDisconnected:
+			out.State = "offline"
+		}
+	}
+	ls := a.msgr.LastSync(id)
+	out.LastSync = ls.At
+	if ls.Running {
+		out.State = "syncing"
+	}
+	if ls.Error != "" && out.Error == "" {
+		out.State, out.Error, out.ErrorAt = "error", ls.Error, ls.At
+	}
+	return out, true
 }
 
 // connectionTests are the test steps of an account.
@@ -1012,6 +1048,10 @@ func (a *App) SyncAccountNow(ctx context.Context, id int64) error {
 	acc, err := a.st.GetAccount(ctx, id)
 	if err != nil {
 		return err
+	}
+	if a.msgr != nil && a.msgr.IsMessengerAccount(ctx, id) {
+		// Messenger accounts are synced by their plugin, not the mail sync.
+		return a.SyncMessengerAccount(ctx, id)
 	}
 	switch {
 	case acc.Kind == domain.KindCalDAV || acc.Kind == domain.KindCardDAV:

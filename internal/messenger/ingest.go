@@ -507,9 +507,17 @@ func (s *Service) syncAccount(ctx context.Context, accountID int64) {
 		delete(s.syncing, accountID)
 		s.mu.Unlock()
 	}()
-	if err := s.doSync(ctx, accountID); err != nil {
+	err := s.doSync(ctx, accountID)
+	if err != nil {
 		s.log.Warn("messenger: sync", "account", accountID, "err", err)
 	}
+	r := SyncResult{At: s.now()}
+	if err != nil {
+		r.Error = err.Error()
+	}
+	s.mu.Lock()
+	s.lastSync[accountID] = r
+	s.mu.Unlock()
 }
 
 func (s *Service) doSync(ctx context.Context, accountID int64) error {

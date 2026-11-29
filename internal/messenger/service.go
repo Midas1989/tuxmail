@@ -134,6 +134,9 @@ type Service struct {
 	pairings map[string]*Pairing
 	states   map[int64]wire.AccountStatus
 	syncing  map[int64]bool
+	// lastSync: outcome of the last chat/history sync per account (shown in
+	// the account settings; before it was only logged).
+	lastSync map[int64]SyncResult
 	pending  map[pendingKey]pendingReceipt
 
 	installs map[string]*install // plugin -> running or failed install
@@ -165,7 +168,7 @@ func New(opts Options) (*Service, error) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Service{opts: opts, st: opts.Store, blobs: opts.Blobs, bus: opts.Bus, notify: opts.Notifier, log: opts.Logger.With("component", "messenger"),
-		now: opts.Now, ctx: ctx, cancel: cancel, pairings: map[string]*Pairing{}, states: map[int64]wire.AccountStatus{}, syncing: map[int64]bool{}}
+		now: opts.Now, ctx: ctx, cancel: cancel, pairings: map[string]*Pairing{}, states: map[int64]wire.AccountStatus{}, syncing: map[int64]bool{}, lastSync: map[int64]SyncResult{}}
 	dataDir := ""
 	if opts.DataDir != "" {
 		dataDir = filepath.Join(opts.DataDir, "plugins")
@@ -440,6 +443,23 @@ func (s *Service) RestartPlugin(ctx context.Context, name string) error {
 	}
 	s.host.Rescan()
 	return s.host.Restart(name)
+}
+
+// SyncResult is the outcome of the last sync of a messenger account.
+type SyncResult struct {
+	At      time.Time
+	Error   string
+	Running bool
+}
+
+// LastSync returns the outcome of the last sync of an account and whether
+// one is running.
+func (s *Service) LastSync(accountID int64) SyncResult {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.lastSync[accountID]
+	r.Running = s.syncing[accountID]
+	return r
 }
 
 // AccountState returns the last reported state of an account.

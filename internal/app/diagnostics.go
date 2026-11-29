@@ -112,7 +112,10 @@ func (a *App) Diagnostics(ctx context.Context) (DiagnosticsInfo, error) {
 				d.Messages += f.Total
 			}
 		}
-		if s, ok := byID[acc.ID]; ok {
+		if ms, ok := a.messengerAccountStatus(ctx, acc.ID); ok {
+			ms.Error = redactText(ms.Error)
+			d.Status = ms
+		} else if s, ok := byID[acc.ID]; ok {
 			s.Error = redactText(s.Error)
 			d.Status = &s
 		}
@@ -290,6 +293,9 @@ func redactText(s string) string {
 func (a *App) SyncNow(ctx context.Context, accountID int64) error {
 	if _, err := a.st.GetAccount(ctx, accountID); err != nil {
 		return err
+	}
+	if a.msgr != nil && a.msgr.IsMessengerAccount(ctx, accountID) {
+		return a.SyncMessengerAccount(ctx, accountID) // synced by its plugin, not the mail sync
 	}
 	if err := a.allowSyncNow(accountID); err != nil {
 		return err

@@ -109,6 +109,29 @@ func TestMessengerEndToEnd(t *testing.T) {
 	})
 	ma, _ := st.GetMessengerAccount(ctx, accID)
 
+	// The account settings and the diagnostics show the messenger's own state
+	// (they asked the mail sync before: "Angehalten", "nie synchronisiert"),
+	// and "Jetzt synchronisieren" reaches the plugin.
+	eventually(t, "account status", func() bool {
+		s, err := a.GetAccountSettings(ctx, accID)
+		return err == nil && s.Status != nil && s.Status.State == "idle" && !s.Status.LastSync.IsZero()
+	})
+	if err := a.SyncAccountNow(ctx, accID); err != nil {
+		t.Fatalf("sync now: %v", err)
+	}
+	if err := a.SyncNow(ctx, accID); err != nil {
+		t.Fatalf("diagnostics sync now: %v", err)
+	}
+	diag, err := a.Diagnostics(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range diag.Accounts {
+		if d.ID == accID && (d.Status == nil || d.Status.LastSync.IsZero()) {
+			t.Errorf("diagnostics status = %+v", d.Status)
+		}
+	}
+
 	// Maria writes on WhatsApp (same number as her Signal handle).
 	peer := wire.Contact{ID: "4915112345678@s.whatsapp.net", Name: "Maria"}
 	chat := wire.Chat{ID: peer.ID, Kind: wire.ChatDirect, Peer: &peer}
