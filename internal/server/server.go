@@ -189,7 +189,7 @@ func (s *Server) Notifier() push.Notifier { return s.push }
 // Listen opens the configured listener (TCP or unix socket).
 func (s *Server) Listen() (net.Listener, error) {
 	if sock, ok := s.cfg.UnixSocket(); ok {
-		if err := os.MkdirAll(filepath.Dir(sock), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(sock), 0o755); err != nil { // #nosec G301 -- socket directory must be traversable by the reverse proxy; the socket itself is 0660
 			return nil, err
 		}
 		if st, err := os.Lstat(sock); err == nil && st.Mode()&os.ModeSocket != 0 {
@@ -200,7 +200,7 @@ func (s *Server) Listen() (net.Listener, error) {
 			return nil, err
 		}
 		// The reverse proxy (nginx group) needs access; others do not.
-		if err := os.Chmod(sock, 0o660); err != nil {
+		if err := os.Chmod(sock, 0o660); err != nil { // #nosec G302 -- the reverse proxy (nginx group) must be able to connect; others have no access
 			l.Close()
 			return nil, err
 		}

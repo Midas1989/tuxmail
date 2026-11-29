@@ -420,7 +420,7 @@ func pin(ctx context.Context, args []string) error {
 	}
 
 	out := rewrite(string(raw), set)
-	if err := os.WriteFile(*file, []byte(out), 0o644); err != nil {
+	if err := os.WriteFile(*file, []byte(out), 0o644); err != nil { // #nosec G306 -- build-time tool rewrites a pinned-versions file in the source tree, which is meant to be world-readable
 		return err
 	}
 	fmt.Fprintf(os.Stderr, "updated %s (signal-cli %s, Temurin %s): review and commit it\n", *file, ver, tv)

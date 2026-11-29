@@ -129,7 +129,7 @@ func (p *Payload) Extract(ctx context.Context, dest string, report ExtractProgre
 			return err
 		}
 		target := filepath.Join(dest, filepath.FromSlash(f.Name))
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil { // #nosec G301 -- program directory tree, all users must read it; Windows ignores mode bits
 			return err
 		}
 		tmp := target + newSuffix
@@ -156,7 +156,7 @@ func writeEntry(ctx context.Context, f *zip.File, dst string, buf []byte, progre
 		return err
 	}
 	defer rc.Close()
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755) // #nosec G302 -- program file must be executable; Windows ignores mode bits
 	if err != nil {
 		return err
 	}
@@ -266,7 +266,7 @@ func WriteRecord(dir string, r *Record) error {
 		return err
 	}
 	tmp := filepath.Join(dir, RecordFile+newSuffix)
-	if err := os.WriteFile(tmp, append(b, '\n'), 0o644); err != nil {
+	if err := os.WriteFile(tmp, append(b, '\n'), 0o644); err != nil { // #nosec G306 -- install record in the program directory; Windows ignores mode bits, all users must read it
 		return err
 	}
 	return replaceFile(tmp, filepath.Join(dir, RecordFile))

@@ -125,7 +125,7 @@ func (in *Installer) Install(ctx context.Context, req Request, report func(Progr
 	_, statErr := os.Stat(dir)
 	fresh := errors.Is(statErr, os.ErrNotExist)
 	hadApp := StatDir(dir).HasApp
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o755); err != nil { // #nosec G301 -- program directory, all users must read it; Windows ignores mode bits
 		return err
 	}
 	if in.Protect != nil && in.Env != nil && NeedsProtectedACL(req.Scope, dir, in.Env) {
@@ -165,7 +165,7 @@ func (in *Installer) Install(ctx context.Context, req Request, report func(Progr
 		if err := touch(filepath.Join(dir, PortableMark)); err != nil {
 			return err
 		}
-		if err := os.MkdirAll(filepath.Join(dir, PortableData), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(dir, PortableData), 0o700); err != nil {
 			return err
 		}
 	} else if in.SetupPath != "" {
@@ -235,7 +235,7 @@ func (in *Installer) shortcuts(req Request, dir string) error {
 			_ = os.Remove(link)
 			continue
 		}
-		if err := os.MkdirAll(l.folder, 0o755); err != nil {
+		if err := os.MkdirAll(l.folder, 0o755); err != nil { // #nosec G301 -- start menu/desktop shortcut folder; Windows ignores mode bits
 			return err
 		}
 		if err := in.Links.CreateShortcut(link, sc); err != nil {
@@ -321,7 +321,7 @@ func removeDataDir(dir string) error {
 }
 
 func touch(p string) error {
-	f, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY, 0o644)
+	f, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY, 0o644) // #nosec G302 -- empty marker file in the program directory; Windows ignores mode bits
 	if err != nil {
 		return err
 	}
@@ -344,7 +344,7 @@ func copySelf(src, dst string) (int64, error) {
 	}
 	defer in.Close()
 	tmp := dst + newSuffix
-	out, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
+	out, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755) // #nosec G302 -- program file must be executable; Windows ignores mode bits
 	if err != nil {
 		return 0, err
 	}

@@ -88,7 +88,7 @@ func (in *Installer) Install(ctx context.Context, plan Plan, dest string) error 
 		return err
 	}
 	parent := filepath.Dir(dest)
-	if err := os.MkdirAll(parent, 0o755); err != nil {
+	if err := os.MkdirAll(parent, 0o755); err != nil { // #nosec G301 -- parent of the signal-cli install tree, the service user must traverse it
 		return err
 	}
 	work, err := os.MkdirTemp(parent, ".signal-cli-install-")
@@ -107,7 +107,7 @@ func (in *Installer) Install(ctx context.Context, plan Plan, dest string) error 
 	}
 
 	stage := filepath.Join(work, "stage")
-	if err := os.MkdirAll(stage, 0o755); err != nil {
+	if err := os.MkdirAll(stage, 0o755); err != nil { // #nosec G301 -- staging dir of the install tree, becomes the world-readable install dir
 		return err
 	}
 	for i, d := range plan.Downloads {
@@ -160,7 +160,7 @@ func (in *Installer) Fetch(ctx context.Context, d Download, dir string, step, st
 		return "", err
 	}
 	if in.CacheDir != "" {
-		if err := os.MkdirAll(in.CacheDir, 0o755); err == nil {
+		if err := os.MkdirAll(in.CacheDir, 0o750); err == nil {
 			cached := filepath.Join(in.CacheDir, d.Name)
 			if copyFile(out, cached) == nil {
 				return cached, nil
@@ -311,7 +311,7 @@ func unpackNative(file, stage string) error {
 	if !found {
 		return errors.New("no signal-cli executable in the archive")
 	}
-	return os.Chmod(filepath.Join(stage, "signal-cli"), 0o755)
+	return os.Chmod(filepath.Join(stage, "signal-cli"), 0o755) // #nosec G302 -- signal-cli launcher has to be executable for the service user
 }
 
 // safeRel cleans an archive entry name and strips n leading components;
@@ -415,7 +415,7 @@ func untar(file, target string, strip int, filter tarFilter) error {
 		}
 		switch h.Typeflag {
 		case tar.TypeDir:
-			if err := os.MkdirAll(dst, 0o755); err != nil {
+			if err := os.MkdirAll(dst, 0o755); err != nil { // #nosec G301 -- install tree must stay traversable for the service user
 				return err
 			}
 		case tar.TypeReg:
@@ -432,7 +432,7 @@ func untar(file, target string, strip int, filter tarFilter) error {
 			if !within(path.Dir(rel), h.Linkname) || strings.Contains(h.Linkname, `\`) {
 				continue
 			}
-			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil { // #nosec G301 -- install tree must stay traversable for the service user
 				return err
 			}
 			_ = os.Remove(dst)
@@ -465,7 +465,7 @@ func unzip(file, target string, strip int) error {
 			return err
 		}
 		if strings.HasSuffix(zf.Name, "/") || zf.FileInfo().IsDir() {
-			if err := os.MkdirAll(dst, 0o755); err != nil {
+			if err := os.MkdirAll(dst, 0o755); err != nil { // #nosec G301 -- install tree must stay traversable for the service user
 				return err
 			}
 			continue
@@ -501,7 +501,7 @@ func unzip(file, target string, strip int) error {
 }
 
 func writeFile(dst string, r io.Reader, mode os.FileMode, size int64) error {
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil { // #nosec G301 -- install tree must stay traversable for the service user
 		return err
 	}
 	_ = os.Remove(dst)
@@ -549,7 +549,7 @@ func writeMeta(stage string, plan Plan) error {
 		gpl = strings.ReplaceAll(strings.ReplaceAll(gpl, "\r\n", "\n"), "\n", "\r\n")
 	}
 	for name, content := range map[string]string{"VERSION": plan.Version + "\n", "NOTICE.txt": text, "LICENSE-signal-cli.txt": gpl} {
-		if err := os.WriteFile(filepath.Join(stage, name), []byte(content), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(stage, name), []byte(content), 0o644); err != nil { // #nosec G306 -- public NOTICE/LICENSE texts in the install tree, must be readable by the service user
 			return err
 		}
 	}
