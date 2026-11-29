@@ -11,6 +11,7 @@ vi.mock('../../state', async () => {
   Object.defineProperty(api, 'kind', { value: 'http' });
   return {
     app: { api, vault: null, toast: () => {}, openSettings: () => {} },
+    prefs: { linksNeedModifier: false, save: () => {} },
     security: {
       get available() {
         return flags.web;
