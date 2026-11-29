@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Beispiel (aus der Ansible-Rolle tuxmail erzeugt) – Pfade ggf. anpassen.
+[Unit]
+Description=TuxMail update request from the administration
+Documentation=https://github.com/Midas1989/tuxmail/tree/main/deploy
+
+[Path]
+# The administration writes this file ({"version":"X.Y.Z"}); the helper removes it as soon as it starts.
+PathExists=/var/lib/tuxmail/update/request.json
+Unit=tuxmail-update.service
+
+[Install]
+WantedBy=multi-user.target

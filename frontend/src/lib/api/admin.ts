@@ -21,6 +21,8 @@
 //   POST   /api/admin/backup/key/generate            -> {publicKey, fingerprint, privateKey}   (private key once, key pending)
 //   POST   /api/admin/backup/key/confirm             -> {publicKey, fingerprint}   ("saved in the vault": key counts now)
 //   POST   /api/admin/backup/key/import              -> {publicKey, fingerprint}
+//   GET    /api/admin/update[?refresh=1]             -> {enabled, current, latest, available, releaseUrl, devBuild, selfUpdate, run, reauth, ...}
+//   POST   /api/admin/update {version, reauth}       -> 202 {run}   (step-up; hands the version to the root helper)
 //
 // The pure parts (types, error mapping, the in-memory MockAdminClient used by
 // `?api=mock`) live here; the logic of the screens is in lib/admin/.
@@ -186,6 +188,38 @@ export interface BackupStatus {
   reauth: { password: boolean; code: boolean };
 }
 
+/** Outcome of the update helper (data_dir/update/status.json). queued: waiting for the helper; rolled_back: the new version did not start, the old one runs again. */
+export interface UpdateRun {
+  state: 'queued' | 'running' | 'ok' | 'failed' | 'rolled_back';
+  version: string;
+  from?: string;
+  step?: string;
+  message?: string;
+  updatedAt: string;
+  /** Queued or running for too long without news. */
+  stalled?: boolean;
+}
+
+export interface UpdateStatus {
+  /** update.check: the server looks for new releases at all. */
+  enabled: boolean;
+  /** The running version. */
+  current: string;
+  latest?: string;
+  /** latest is a newer release than current (never for development builds). */
+  available?: boolean;
+  releaseUrl?: string;
+  devBuild?: boolean;
+  /** GitHub could not be asked; latest may be stale or missing. */
+  checkFailed?: boolean;
+  checkedAt?: string;
+  /** The root helper is installed: "Update now" works. Otherwise only the commands are shown. */
+  selfUpdate: boolean;
+  run: UpdateRun | null;
+  /** Which proofs the confirmation asks for. */
+  reauth: { password: boolean; code: boolean };
+}
+
 export interface AdminClient {
   me(): Promise<AdminMe>;
   config(): Promise<AdminServerConfig>;
@@ -223,6 +257,10 @@ export interface AdminClient {
   /** "Saved in the vault": activates the pending key. `replace` confirms giving up an existing key. */
   confirmBackupKey(fingerprint: string, replace: boolean): Promise<BackupKey>;
   importBackupKey(publicKey: string, reauth: Reauth, replace: boolean): Promise<BackupKey>;
+  /** `refresh` asks GitHub again instead of using the cached answer (at most once a minute). */
+  updateStatus(refresh?: boolean): Promise<UpdateStatus>;
+  /** Step-up. Asks the root helper to install `version`, which must be the newest release the server found. */
+  requestUpdate(version: string, reauth: Reauth): Promise<UpdateRun | null>;
 }
 
 /** Server error codes (writeError in internal/server) the screens show in their own words. */
@@ -242,6 +280,10 @@ export const ADMIN_ERROR_CODES = [
   'backup_key_private',
   'backup_key_invalid',
   'backup_key_not_pending',
+  'update_unsupported',
+  'update_not_available',
+  'update_running',
+  'update_unwritable',
   'network',
 ] as const;
 export type AdminErrorCode = (typeof ADMIN_ERROR_CODES)[number];
@@ -419,6 +461,13 @@ export class HttpAdminClient implements AdminClient {
   }
   importBackupKey(publicKey: string, reauth: Reauth, replace: boolean) {
     return this.req<BackupKey>('POST', '/api/admin/backup/key/import', { ...reauth, publicKey, replace });
+  }
+  updateStatus(refresh = false) {
+    return this.req<UpdateStatus>('GET', '/api/admin/update' + (refresh ? '?refresh=1' : ''));
+  }
+  async requestUpdate(version: string, reauth: Reauth) {
+    const r = await this.req<{ run: UpdateRun | null }>('POST', '/api/admin/update', { version, reauth });
+    return r.run ?? null;
   }
 }
 
@@ -709,6 +758,37 @@ export class MockAdminClient implements AdminClient {
     const key = this.storeBackupKey(this.pendingBackupKey.publicKey, replace);
     this.log('backup.key.confirm', 'backup');
     return this.wait(key);
+  }
+  private updateRun: UpdateRun | null = null;
+  private updateRunStarted = 0;
+  /** The mock announces 1.3.0 over the mock server's 1.2.1; the "update" runs through its steps in a few seconds. */
+  async updateStatus(_refresh = false): Promise<UpdateStatus> {
+    this.requireAdmin();
+    const done = this.updateRun && this.now().getTime() - this.updateRunStarted > 6000;
+    if (this.updateRun && done) this.updateRun = { ...this.updateRun, state: 'ok', step: 'done', updatedAt: this.now().toISOString() };
+    else if (this.updateRun) this.updateRun = { ...this.updateRun, state: 'running', step: 'download', updatedAt: this.now().toISOString() };
+    const updated = this.updateRun?.state === 'ok';
+    return this.wait({
+      enabled: true,
+      current: updated ? '1.3.0' : '1.2.1',
+      latest: '1.3.0',
+      available: !updated,
+      releaseUrl: 'https://github.com/Midas1989/tuxmail/releases/tag/v1.3.0',
+      devBuild: false,
+      selfUpdate: true,
+      checkedAt: this.now().toISOString(),
+      run: this.updateRun,
+      reauth: { password: true, code: false },
+    });
+  }
+  async requestUpdate(version: string, _reauth: Reauth) {
+    this.requireAdmin();
+    if (version !== '1.3.0') throw new ApiError('not offered', 409, 'update_not_available');
+    if (this.updateRun && this.updateRun.state !== 'ok') throw new ApiError('running', 409, 'update_running');
+    this.updateRunStarted = this.now().getTime();
+    this.updateRun = { state: 'queued', version, from: '1.2.1', updatedAt: this.now().toISOString() };
+    this.log('update.request', 'server', true, `from=1.2.1 to=${version}`);
+    return this.wait(this.updateRun);
   }
   async importBackupKey(publicKey: string, _reauth: Reauth, replace: boolean) {
     this.requireAdmin();

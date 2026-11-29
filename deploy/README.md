@@ -381,6 +381,8 @@ ansible-playbook site.yml --check --diff     # Probelauf (Befehle werden dabei �
 | `/etc/tuxmail/pdf.env` | optional (`tuxmail_pdf_renderer`), per `EnvironmentFile=-` eingelesen |
 | `/etc/tuxmail/fcm-service-account.json` | optional (`tuxmail_fcm_service_account_src`), `root:tuxmail 0640` |
 | `tuxmail-backup.timer` | täglich, nur Einstellungen, ohne Dienststopp, abschaltbar (`tuxmail_backup_timer_enabled`) |
+| `tuxmail-update.path` / `.service`, `/usr/local/sbin/tuxmail-update` | Update über die Oberfläche (Abschnitt 6), abschaltbar (`tuxmail_self_update_enabled`) |
+| `/var/lib/tuxmail/update/` | `tuxmail:tuxmail 0750` – Update-Anforderung (`request.json`, nur die Versionsnummer) und Ergebnis des letzten Laufs (`status.json`) |
 | nginx | WebSocket `/api/events` (Upgrade, 1 h Timeout, ohne Puffer), alle übrigen Pfade (SPA, `/device`, API, Long-Polling) an TuxMail, `client_max_body_size` = `tuxmail_max_upload_mb`, HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, CSP (`frame-ancestors`…), HTTP→HTTPS, ACME-Webroot |
 | SELinux (RHEL) | Boolean `httpd_can_network_connect` (nginx → `127.0.0.1:8080`) |
 
@@ -463,6 +465,8 @@ Vollständige Liste mit Kommentaren: `roles/*/defaults/main.yml` und `inventory/
 | `tuxmail_admin_create` | `true` | ersten Admin anlegen |
 | `tuxmail_admin_username` / `_email` | `admin` / `admin@<domain>` | erster Admin |
 | `tuxmail_admin_password` | `""` | **Vault!** – leer = generieren |
+| `tuxmail_update_check` | `true` | Oberfläche zeigt Administratoren neue Releases (Anfrage an api.github.com alle 6 Stunden, `update.check`) |
+| `tuxmail_self_update_enabled` | `true` | Update-Knopf in der Oberfläche samt root-Helfer `tuxmail-update` (Abschnitt 6, `update.self_update`); `false` = nur Hinweis, Helfer und Pfadeinheit werden entfernt |
 | `tuxmail_backup_before_upgrade` | `true` | Sicherung bei Versionswechsel |
 | `tuxmail_backup_keep_upgrade` | `5` | aufbewahrte Upgrade-Sicherungen |
 | `tuxmail_backup_timer_enabled` | `true` | tägliche Sicherung der Einstellungen |
@@ -553,6 +557,37 @@ sudo systemctl start tuxmail && curl -fsS http://127.0.0.1:8080/healthz
 
 Manuelle Sicherung jederzeit: `sudo /usr/local/sbin/tuxmail-backup manual 10` (nur Einstellungen, Dienst läuft weiter)
 oder `sudo /usr/local/sbin/tuxmail-backup --full --stop manual 10` (alles, Dienst steht).
+
+### Update über die Oberfläche
+
+Administratoren sehen unter Einstellungen → Administration → Update, ob ein neueres Release auf GitHub liegt
+(`Version X verfügbar`, Link auf die Release Notes). „Jetzt aktualisieren“ verlangt eine erneute Anmeldung
+(Passwort/Zweitfaktor) und wird im Audit-Log als `update.request` festgehalten. Die Oberfläche zeigt den Fortschritt und lädt
+die Seite neu, sobald der Dienst mit der neuen Version antwortet.
+
+So bleibt der Dienst unprivilegiert (`ProtectSystem=strict`): Er legt nur `/var/lib/tuxmail/update/request.json` mit der
+Versionsnummer ab (`{"version":"1.3.0"}`, nie eine URL oder ein Befehl). `tuxmail-update.path` startet daraufhin
+`/usr/local/sbin/tuxmail-update` als root. Der Helfer
+
+1. prüft die Nummer streng (`X.Y.Z`) und lehnt Gleichstand und Rückschritt ab,
+2. lädt Archiv und `checksums.txt` ausschließlich von `https://github.com/Midas1989/tuxmail/releases/download/v<version>/`,
+3. vergleicht den SHA-256 mit `checksums.txt` und prüft, wenn `tuxmail_release_gpg_fingerprint` gesetzt ist, die GPG-Signatur
+   (wie die Rolle in Abschnitt „Release-Signatur“) – vor jedem Entpacken,
+4. entpackt nach `/opt/tuxmail/versions/<version>/`, ohne je etwas aus dem Archiv auszuführen außer `tuxmail version` als Dienstbenutzer,
+5. hält den Dienst an, sichert wie das Playbook das ganze Datenverzeichnis (`tuxmail-backup --full pre-upgrade`; ohne Backup-Schlüssel
+   nur eine Warnung), stellt `current` um und startet den Dienst,
+6. fragt `/healthz?deep=1` ab; meldet der Dienst nicht die neue Version, zeigt `current` wieder auf die alte, und der Dienst läuft damit weiter
+   (Zustand „zurückgesetzt“). Die Datenbank der neuen Version wurde dann vielleicht schon migriert: im Zweifel die Sicherung
+   `pre-upgrade` zurückspielen (Abschnitt 6, „Rollback der Daten“).
+
+Fortschritt und Ergebnis stehen in `/var/lib/tuxmail/update/status.json`, Einzelheiten im Journal:
+`journalctl -u tuxmail-update`. Ohne den Helfer (Docker, `tuxmail_self_update_enabled: false`, manuelle Installation ohne
+die Dateien aus `systemd/`) zeigt die Oberfläche nur den Befehl: `docker pull ghcr.io/midas1989/tuxmail:<version>` bzw.
+`ansible-playbook site.yml -e tuxmail_version=<version> --tags tuxmail`.
+
+**Wichtig:** Ein späterer Playbook-Lauf mit älterem `tuxmail_version` im Inventar stellt die alte Version wieder her. Nach einem
+Update über die Oberfläche `tuxmail_version` im Inventar nachziehen. Development-Builds (`1.2.0-dev.<sha>`) bekommen kein Update
+angeboten. Abschalten: `tuxmail_self_update_enabled: false` (nur der Knopf) oder `tuxmail_update_check: false` (auch die Abfrage bei GitHub).
 
 ## 7. Daten und Sicherungen – wichtig
 
@@ -804,6 +839,16 @@ sudo install -d -o root -g root -m 0700 /var/backups/tuxmail
 sudo install -o root -g root -m 0750 systemd/tuxmail-backup.sh /usr/local/sbin/tuxmail-backup
 sudo install -m 0644 systemd/tuxmail-backup.service systemd/tuxmail-backup.timer /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now tuxmail-backup.timer
+```
+
+Optional das Update über die Oberfläche (braucht `curl`, `tar`, `flock`; für die Signaturprüfung `gpg` und den Fingerabdruck in
+`GPG_FINGERPRINT` des Skripts; `update.self_update: true` in `config.yaml`, sonst zeigt die Oberfläche nur den Befehl):
+
+```bash
+sudo install -d -o tuxmail -g tuxmail -m 0750 /var/lib/tuxmail/update
+sudo install -o root -g root -m 0750 systemd/tuxmail-update.sh /usr/local/sbin/tuxmail-update
+sudo install -m 0644 systemd/tuxmail-update.service systemd/tuxmail-update.path /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now tuxmail-update.path
 ```
 
 Danach den Backup-Schlüssel in der Oberfläche erzeugen (Einstellungen → Administration → Sicherung). Inhalt, Zurückspielen und

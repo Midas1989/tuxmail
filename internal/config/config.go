@@ -68,6 +68,7 @@ type Config struct {
 	Monitoring struct {
 		TokenFile string `yaml:"token_file"`
 	} `yaml:"monitoring"`
+	Update Update `yaml:"update"` // update.go
 }
 
 // Log configures logging.
@@ -158,6 +159,7 @@ func Default() Config {
 		},
 		Security: Security{Headers: true, HSTS: true, HSTSIncludeSubdomains: true},
 		Limits:   Limits{MaxUploadMB: 200, LoginRatePerMinute: 10, BackgroundSync: true, BackgroundSyncMaxUsers: 500},
+		Update:   Update{Check: true},
 	}
 }
 
@@ -303,6 +305,9 @@ func (c *Config) Validate() error {
 	case "", "content", "metadata", "off":
 	default:
 		add("ai.max_level: must be content, metadata or off, got %q", c.AI.MaxLevel)
+	}
+	if c.Update.SelfUpdate && !c.Update.Check {
+		add("update.self_update: requires update.check")
 	}
 	if _, err := c.NetPolicy(); err != nil {
 		add("security.allowed_networks: %v", err)

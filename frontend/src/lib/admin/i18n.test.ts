@@ -31,6 +31,7 @@ describe('administration messages', () => {
     const dynamic = [
       ...ADMIN_ROLES.flatMap((r) => [`admin.role.${r}`, `admin.roleHint.${r}`]),
       ...ADMIN_TABS.map((t) => `admin.tabs.${t}`),
+      ...['prepare', 'download', 'verify', 'extract', 'backup', 'switch', 'restart', 'cleanup'].map((s) => `admin.update.step.${s}`),
       ...['active', 'disabled', 'locked'].map((s) => `admin.status.${s}`),
       ...['open', 'used', 'expired'].map((s) => `admin.invites.status.${s}`),
     ];

@@ -16,6 +16,8 @@ import AdminInvites from './AdminInvites.svelte';
 import AdminGroups from './AdminGroups.svelte';
 import AdminAudit from './AdminAudit.svelte';
 import AdminBackup from './AdminBackup.svelte';
+import AdminUpdate from './AdminUpdate.svelte';
+import type { UpdateStatus } from '../../api/admin';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Comp = any;
@@ -510,5 +512,134 @@ describe('AdminBackup', () => {
     expect(document.querySelector('[data-testid=backup-replace-warning]')).toBeTruthy();
     await confirmWithPassword(el);
     expect(document.querySelector('form.stepup [role=alert]')?.textContent).toContain('age1');
+  });
+});
+
+describe('AdminUpdate', () => {
+  const REAUTH_PW = 'correct horse battery staple';
+  const q = (el: ParentNode, id: string) => el.querySelector<HTMLElement>(`[data-testid=${id}]`);
+
+  async function confirmWithPassword() {
+    const pw = document.querySelector<HTMLInputElement>('form.stepup input[type=password]')!;
+    pw.value = REAUTH_PW;
+    pw.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    document.querySelector<HTMLButtonElement>('form.stepup button[type=submit]')!.click();
+    await settle();
+  }
+
+  /** A client whose status the test controls. */
+  function fake(status: Partial<UpdateStatus>): MockAdminClient {
+    const client = new MockAdminClient({ latencyMs: 0 });
+    const base: UpdateStatus = { enabled: true, current: '1.2.1', selfUpdate: true, run: null, reauth: { password: true, code: false } };
+    vi.spyOn(client, 'updateStatus').mockImplementation(async () => ({ ...base, ...status }));
+    return client;
+  }
+
+  it('shows both versions and the release notes, and installs after the confirmation until the new version answers', async () => {
+    let clock = Date.parse('2026-11-29T10:00:00Z');
+    const client = new MockAdminClient({ latencyMs: 0, now: () => new Date(clock) });
+    const reload = vi.fn();
+    const props = { ...panel(client), pollMs: 5, reload };
+    const el = show(AdminUpdate, props);
+    await settle();
+    expect(q(el, 'update-current')!.textContent).toBe('1.2.1');
+    expect(q(el, 'update-latest')!.textContent).toContain('1.3.0');
+    expect(q(el, 'update-notes')!.getAttribute('href')).toBe('https://github.com/Midas1989/tuxmail/releases/tag/v1.3.0');
+    expect(q(el, 'update-available')).toBeTruthy();
+    expect(q(el, 'update-manual')).toBeNull();
+
+    q(el, 'update-start')!.click();
+    await settle();
+    // No request without the proof of identity.
+    const request = vi.spyOn(client, 'requestUpdate');
+    expect(request).not.toHaveBeenCalled();
+    await confirmWithPassword();
+    expect(request).toHaveBeenCalledWith('1.3.0', { password: REAUTH_PW });
+    expect(props.notify).toHaveBeenCalled();
+    expect(q(el, 'update-run')).toBeTruthy();
+    expect(q(el, 'update-start')).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
+
+    clock += 10_000; // the mock helper is done
+    await settle();
+    await new Promise((r) => setTimeout(r, 30));
+    await settle();
+    expect(reload).toHaveBeenCalled();
+  });
+
+  it('waits out a server that does not answer while it restarts', async () => {
+    const client = new MockAdminClient({ latencyMs: 0 });
+    const calls = { n: 0 };
+    const running = { state: 'running', version: '1.3.0', from: '1.2.1', step: 'restart', updatedAt: '2026-11-29T10:00:00Z' } as const;
+    vi.spyOn(client, 'updateStatus').mockImplementation(async () => {
+      calls.n++;
+      if (calls.n === 1) return { enabled: true, current: '1.2.1', latest: '1.3.0', available: true, selfUpdate: true, run: running, reauth: { password: true, code: false } };
+      if (calls.n <= 3) throw new ApiError('down', 0, 'network');
+      return { enabled: true, current: '1.3.0', latest: '1.3.0', available: false, selfUpdate: true, run: { ...running, state: 'ok', step: 'done' }, reauth: { password: true, code: false } };
+    });
+    const reload = vi.fn();
+    const el = show(AdminUpdate, { ...panel(client), pollMs: 5, reload });
+    await settle();
+    expect(q(el, 'update-run')).toBeTruthy(); // a run that is already going on is picked up
+    await new Promise((r) => setTimeout(r, 12));
+    await settle();
+    expect(q(el, 'update-unreachable') || reload.mock.calls.length > 0).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 40));
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not reload for an old finished run and says when a run failed or was rolled back', async () => {
+    const reload = vi.fn();
+    const ok = { state: 'ok', version: '1.3.0', updatedAt: '2026-11-01T10:00:00Z' } as const;
+    let el = show(AdminUpdate, { ...panel(fake({ current: '1.3.0', latest: '1.3.0', available: false, run: ok })), pollMs: 5, reload });
+    await settle();
+    expect(q(el, 'update-ok')).toBeTruthy();
+    expect(q(el, 'update-uptodate')).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(reload).not.toHaveBeenCalled();
+
+    el = show(AdminUpdate, panel(fake({ latest: '1.3.0', available: true, run: { state: 'rolled_back', version: '1.3.0', from: '1.2.1', message: 'Dienst startet nicht.', updatedAt: '2026-11-29T10:00:00Z' } })));
+    await settle();
+    expect(q(el, 'update-rolledback')!.textContent).toContain('1.2.1');
+    expect(q(el, 'update-run')!.textContent).toContain('Dienst startet nicht.');
+    expect(q(el, 'update-start')).toBeTruthy(); // can be tried again
+
+    el = show(AdminUpdate, panel(fake({ latest: '1.3.0', available: true, run: { state: 'failed', version: '1.3.0', updatedAt: '2026-11-29T10:00:00Z' } })));
+    await settle();
+    expect(q(el, 'update-failed')).toBeTruthy();
+  });
+
+  it('shows the commands instead of the button where the server cannot update itself', async () => {
+    const el = show(AdminUpdate, panel(fake({ latest: '1.3.0', available: true, selfUpdate: false, releaseUrl: 'https://github.com/Midas1989/tuxmail/releases/tag/v1.3.0' })));
+    await settle();
+    expect(q(el, 'update-start')).toBeNull();
+    const manual = q(el, 'update-manual')!;
+    expect(manual.textContent).toContain('docker pull ghcr.io/midas1989/tuxmail:1.3.0');
+    expect(manual.textContent).toContain('-e tuxmail_version=1.3.0');
+  });
+
+  it('offers nothing for development builds, a disabled check or an unreachable GitHub', async () => {
+    let el = show(AdminUpdate, panel(fake({ devBuild: true, current: '1.2.0-dev.abc', latest: '1.3.0', available: false })));
+    await settle();
+    expect(q(el, 'update-dev')).toBeTruthy();
+    expect(q(el, 'update-start')).toBeNull();
+
+    el = show(AdminUpdate, panel(fake({ enabled: false })));
+    await settle();
+    expect(q(el, 'update-disabled')).toBeTruthy();
+    expect(q(el, 'update-check')).toBeNull();
+
+    el = show(AdminUpdate, panel(fake({ checkFailed: true })));
+    await settle();
+    expect(q(el, 'update-checkfailed')).toBeTruthy();
+  });
+
+  it('shows a stuck run and lets the administrator try again', async () => {
+    const el = show(AdminUpdate, panel(fake({ latest: '1.3.0', available: true, run: { state: 'queued', version: '1.3.0', updatedAt: '2026-11-01T10:00:00Z', stalled: true } })));
+    await settle();
+    expect(q(el, 'update-run')!.textContent).toContain('tuxmail-update');
+    expect(q(el, 'update-start')).toBeTruthy();
   });
 });

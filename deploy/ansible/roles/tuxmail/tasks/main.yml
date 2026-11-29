@@ -32,6 +32,9 @@
 - name: Backup-Skript und optionaler Timer
   ansible.builtin.import_tasks: backup.yml
 
+- name: Update über die Oberfläche (Helfer und Pfadeinheit)
+  ansible.builtin.import_tasks: update.yml
+
 - name: Version aktivieren (mit Sicherung bei Versionswechsel)
   ansible.builtin.import_tasks: activate.yml
 

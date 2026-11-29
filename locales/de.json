@@ -3599,6 +3599,7 @@
       "invites": "Einladungen",
       "groups": "Gruppen",
       "backup": "Sicherung",
+      "update": "Update",
       "audit": "Audit-Log"
     },
     "role": {
@@ -3848,7 +3849,11 @@
       "backup_key_exists": "Es gibt schon einen Backup-Schlüssel. Lade die Seite neu und ersetze ihn bewusst.",
       "backup_key_private": "Das ist ein privater Schlüssel. Füge ihn hier nicht ein, sondern den öffentlichen (age1…).",
       "backup_key_invalid": "Das ist kein gültiger öffentlicher age-Schlüssel (age1…).",
-      "backup_key_not_pending": "Dieser Schlüssel wartet nicht mehr auf die Bestätigung und gilt nicht. Erzeuge einen neuen."
+      "backup_key_not_pending": "Dieser Schlüssel wartet nicht mehr auf die Bestätigung und gilt nicht. Erzeuge einen neuen.",
+      "update_unsupported": "Diese Installation kann sich nicht selbst aktualisieren.",
+      "update_not_available": "Diese Version wird nicht als Update angeboten. Suche erneut nach Updates.",
+      "update_running": "Es ist schon ein Update angefordert oder läuft.",
+      "update_unwritable": "Die Update-Anforderung konnte nicht gespeichert werden (Verzeichnis /var/lib/tuxmail/update)."
     },
     "backup": {
       "what": "Sicherungen enthalten die Einstellungen dieses Servers und werden verschlüsselt. Am Server bleibt nur der öffentliche Schlüssel. Zum Zurückspielen brauchst du den privaten Schlüssel, bewahre ihn also im Tresor auf, getrennt von diesem Server.",
@@ -3879,6 +3884,42 @@
       "pending": "Ein neuer Schlüssel wurde erzeugt, aber nicht bestätigt, und gilt deshalb nicht. Sicherungen nutzen weiter den hier gezeigten Schlüssel, falls es einen gibt. Erzeuge zum Abschluss einen neuen.",
       "included": "Enthalten: Benutzer, Konten mit ihren Passwörtern, Ordnereinstellungen, Regeln, Tags, Signaturen, Verschlüsselungsschlüssel und Einstellungen.",
       "excluded": "Nicht enthalten: Mails, Anhänge, Chats, Kalendereinträge und Kontakte. Nach dem Zurückspielen holen die Konten ihre Mails neu vom Mailserver. Endgültig weg sind: POP3-Mails, die auf dem Server gelöscht wurden, lokale Ordner, importierte Mails, Chat-Verläufe, lokale Kalender und Kontakte. Dafür macht jeder Benutzer seine eigene Sicherung."
+    },
+    "update": {
+      "what": "Hier siehst du, ob es eine neuere TuxMail-Version gibt, und kannst sie mit einem Klick einspielen. Vorher wird das Datenverzeichnis gesichert; startet die neue Version nicht, kehrt der Server zur alten zurück.",
+      "current": "Laufende Version",
+      "latest": "Neueste Version",
+      "notes": "Release Notes",
+      "disabled": "Die Versionsprüfung ist abgeschaltet (update.check in der Konfiguration, tuxmail_update_check in Ansible).",
+      "devBuild": "Dies ist ein Entwicklungsstand. Für ihn werden keine Updates angeboten.",
+      "checkFailed": "GitHub ist gerade nicht erreichbar. Die Prüfung wird später wiederholt.",
+      "available": "Version {version} ist verfügbar.",
+      "upToDate": "TuxMail ist aktuell.",
+      "check": "Jetzt nach Updates suchen",
+      "start": "Jetzt aktualisieren",
+      "hint": "Während des Updates ist der Server ein bis zwei Minuten nicht erreichbar.",
+      "confirm": "Auf Version {version} aktualisieren",
+      "requested": "Update angefordert.",
+      "manual": "Auf dieser Installation gibt es kein Update per Klick. Spiele die neue Version von Hand ein:",
+      "manualDocker": "Docker:",
+      "manualAnsible": "Ansible (Installation ohne Docker):",
+      "queued": "Update auf {version} ist angefordert und wartet auf den Update-Dienst des Servers.",
+      "running": "Update auf {version} läuft.",
+      "step": {
+        "prepare": "Vorbereitung.",
+        "download": "Lade das Paket von GitHub.",
+        "verify": "Prüfe die Prüfsumme.",
+        "extract": "Entpacke das Paket.",
+        "backup": "Sichere die Daten.",
+        "switch": "Stelle die neue Version bereit.",
+        "restart": "Starte den Server neu.",
+        "cleanup": "Räume alte Versionen auf."
+      },
+      "unreachable": "Der Server startet gerade neu. Diese Seite lädt sich neu, sobald er antwortet.",
+      "done": "Aktualisiert auf Version {version} am {date}.",
+      "failed": "Das Update auf {version} ist fehlgeschlagen. Es wurde nichts umgestellt, der Server läuft unverändert weiter.",
+      "rolledBack": "Version {version} ist nicht sauber gestartet. Der Server läuft wieder mit {from}.",
+      "stalled": "Das Update meldet sich seit langem nicht mehr. Prüfe auf dem Server: systemctl status tuxmail-update.path und journalctl -u tuxmail-update."
     }
   },
   "comfort": {

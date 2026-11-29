@@ -25,6 +25,10 @@ const KEYS = {
   backup_key_private: 'admin.errors.backup_key_private',
   backup_key_invalid: 'admin.errors.backup_key_invalid',
   backup_key_not_pending: 'admin.errors.backup_key_not_pending',
+  update_unsupported: 'admin.errors.update_unsupported',
+  update_not_available: 'admin.errors.update_not_available',
+  update_running: 'admin.errors.update_running',
+  update_unwritable: 'admin.errors.update_unwritable',
   network: 'admin.errors.network',
 } as const satisfies Record<AdminErrorCode, MessageKey>;
 

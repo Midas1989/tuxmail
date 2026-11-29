@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Beispiel (aus der Ansible-Rolle tuxmail erzeugt) – Pfade ggf. anpassen.
+# Wird von tuxmail-update.path gestartet, nie von Hand oder per Timer.
+[Unit]
+Description=TuxMail update (requested in the administration)
+Documentation=https://github.com/Midas1989/tuxmail/tree/main/deploy
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/tuxmail-update
+TimeoutStartSec=30min
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+ReadWritePaths=/opt/tuxmail /var/lib/tuxmail /var/backups/tuxmail

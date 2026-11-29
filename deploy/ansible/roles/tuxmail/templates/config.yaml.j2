@@ -90,6 +90,11 @@ security:
   headers: {{ tuxmail_security_headers | bool | to_json }}
   hsts: {{ tuxmail_security_hsts | bool | to_json }}
   hsts_include_subdomains: {{ tuxmail_security_hsts_include_subdomains | bool | to_json }}
+
+# Versionsprüfung und Ein-Klick-Update in der Administration (Einstellungen -> Administration -> Update).
+update:
+  check: {{ tuxmail_update_check | bool | to_json }}
+  self_update: {{ (tuxmail_self_update_enabled | bool and tuxmail_update_check | bool) | to_json }}
 {% if tuxmail_monitoring_token_file %}
 
 monitoring:

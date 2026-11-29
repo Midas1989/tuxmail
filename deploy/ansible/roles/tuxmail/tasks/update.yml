@@ -1,0 +1,78 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Update über die Oberfläche: root-Helfer tuxmail-update plus systemd-Pfadeinheit, die ihn startet, sobald die
+# Oberfläche data_dir/update/request.json anlegt. Abschaltbar mit tuxmail_self_update_enabled: false.
+
+- name: Update über die Oberfläche
+  when: tuxmail_self_update_enabled | bool
+  block:
+    - name: Hilfspakete des Update-Helfers installieren
+      ansible.builtin.package:
+        name:
+          - curl
+          - "{{ 'gnupg2' if ansible_facts['os_family'] == 'RedHat' else 'gpg' }}"
+        state: present
+
+    - name: Health-Check-Adresse für den Helfer bestimmen
+      ansible.builtin.include_tasks: healthcheck_url.yml
+
+    - name: Verzeichnis der Update-Anforderungen (dem Dienst gehörend)
+      ansible.builtin.file:
+        path: "{{ tuxmail_data_dir }}/update"
+        state: directory
+        follow: false
+        owner: "{{ tuxmail_user }}"
+        group: "{{ tuxmail_group }}"
+        mode: "0750"
+
+    - name: Update-Helfer installieren
+      ansible.builtin.template:
+        src: tuxmail-update.sh.j2
+        dest: /usr/local/sbin/tuxmail-update
+        owner: root
+        group: root
+        mode: "0750"
+
+    - name: Update-Service und -Pfadeinheit installieren
+      ansible.builtin.template:
+        src: "{{ item }}.j2"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - tuxmail-update.service
+        - tuxmail-update.path
+      register: tuxmail_update_units
+
+    - name: Update-Pfadeinheit aktivieren
+      ansible.builtin.systemd_service:
+        name: tuxmail-update.path
+        enabled: true
+        state: started
+        daemon_reload: "{{ tuxmail_update_units is changed }}"
+
+- name: Update-Helfer entfernen, wenn abgeschaltet
+  when: not (tuxmail_self_update_enabled | bool)
+  block:
+    - name: Prüfen, ob eine Update-Pfadeinheit existiert
+      ansible.builtin.stat:
+        path: /etc/systemd/system/tuxmail-update.path
+      register: tuxmail_update_path_file
+
+    - name: Update-Pfadeinheit deaktivieren
+      ansible.builtin.systemd_service:
+        name: tuxmail-update.path
+        enabled: false
+        state: stopped
+      when: tuxmail_update_path_file.stat.exists
+
+    - name: Update-Dateien entfernen
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/systemd/system/tuxmail-update.path
+        - /etc/systemd/system/tuxmail-update.service
+        - /usr/local/sbin/tuxmail-update
+      notify: tuxmail daemon-reload

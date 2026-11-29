@@ -32,6 +32,7 @@ import (
 	"github.com/Midas1989/Mailclient/internal/server/api"
 	"github.com/Midas1989/Mailclient/internal/server/push"
 	"github.com/Midas1989/Mailclient/internal/server/secretlink"
+	"github.com/Midas1989/Mailclient/internal/update"
 )
 
 // Options configure optional parts of the server.
@@ -61,6 +62,8 @@ type Options struct {
 	// StreamRevalidateEvery is how often open event WebSockets re-check their
 	// session (default 30 s; tests shorten it).
 	StreamRevalidateEvery time.Duration
+	// UpdateChecker replaces the GitHub release check (tests).
+	UpdateChecker *update.Checker
 }
 
 // Server is the HTTP server of the server mode.
@@ -79,6 +82,9 @@ type Server struct {
 	mailData        MailDataSource
 
 	backupKeyMu sync.Mutex // serialises replacing the backup key (api_admin_backup.go)
+
+	updates  *update.Checker // newest release on GitHub (api_admin_update.go)
+	updateMu sync.Mutex      // serialises update requests
 
 	locales    fs.FS
 	appOptions func(userID int64, o *app.Options)
@@ -132,6 +138,10 @@ func New(cfg *config.Config, svc *auth.Service, opts Options) (*Server, error) {
 	s := &Server{
 		cfg: cfg, auth: svc, log: opts.Logger, version: opts.Version, static: opts.Static,
 		trusted: trusted, mailData: opts.MailData, locales: opts.Locales, appOptions: opts.AppOptions,
+		updates: opts.UpdateChecker,
+	}
+	if s.updates == nil {
+		s.updates = &update.Checker{}
 	}
 	if tf := cfg.Monitoring.TokenFile; tf != "" {
 		raw, err := os.ReadFile(tf)
@@ -349,6 +359,8 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /api/admin/backup/key/generate", s.admin(s.handleAdminBackupGenerate))
 	mux.HandleFunc("POST /api/admin/backup/key/confirm", s.admin(s.handleAdminBackupConfirm))
 	mux.HandleFunc("POST /api/admin/backup/key/import", s.admin(s.handleAdminBackupImport))
+	mux.HandleFunc("GET /api/admin/update", s.admin(s.handleAdminUpdateStatus))
+	mux.HandleFunc("POST /api/admin/update", s.admin(s.handleAdminUpdateRequest))
 	mux.HandleFunc("GET /api/admin/provisioning/templates", s.admin(s.handleAdminListTemplates))
 	mux.HandleFunc("POST /api/admin/provisioning/templates", s.admin(s.handleAdminCreateTemplate))
 	mux.HandleFunc("GET /api/admin/provisioning/templates/{id}", s.admin(s.handleAdminGetTemplate))

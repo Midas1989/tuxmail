@@ -106,3 +106,11 @@ ai:
 # Ohne Token antworten beide nur auf demselben Rechner.
 # monitoring:
 #   token_file: /etc/tuxmail/monitoring.token
+
+# Version check and one-click update in the administration (Settings -> Administration -> Update).
+# check: administrators see "version X available" (one request to api.github.com every 6 hours).
+# self_update: the root helper tuxmail-update (deploy/systemd/tuxmail-update.*) is installed, so the
+# button "Update now" works. Set by the Ansible role (tuxmail_self_update_enabled); never in Docker.
+update:
+  check: true
+  self_update: false

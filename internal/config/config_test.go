@@ -187,3 +187,20 @@ func TestSecurityPolicy(t *testing.T) {
 		t.Fatal("default policy must block private networks", p)
 	}
 }
+
+func TestUpdateConfig(t *testing.T) {
+	c, err := Parse([]byte("public_url: http://localhost:8080\n"))
+	if err != nil || !c.Update.Check || c.Update.SelfUpdate {
+		t.Fatalf("defaults: %+v %v", c.Update, err)
+	}
+	c, err = Parse([]byte("public_url: http://localhost:8080\nupdate: {check: true, self_update: true}\n"))
+	if err != nil || !c.Update.SelfUpdate {
+		t.Fatalf("%+v %v", c.Update, err)
+	}
+	if _, err = Parse([]byte("public_url: http://localhost:8080\nupdate: {check: false, self_update: true}\n")); err == nil {
+		t.Fatal("self_update without check accepted")
+	}
+	if _, err = Parse([]byte("public_url: http://localhost:8080\nupdate: {chek: true}\n")); err == nil {
+		t.Fatal("unknown key accepted")
+	}
+}

@@ -182,6 +182,16 @@ tuxmail_backup_timer_enabled: true
 tuxmail_backup_timer_oncalendar: "*-*-* 03:15:00"
 tuxmail_backup_keep_scheduled: 14
 
+# --- Update über die Oberfläche (Einstellungen → Administration → Update) --------------
+# Die Oberfläche zeigt Administratoren neue Releases an (eine Anfrage an api.github.com alle 6 Stunden) ...
+tuxmail_update_check: true
+# ... und bietet "Jetzt aktualisieren" an: Der Server legt nur eine Anforderung mit der Versionsnummer ab, ein
+# root-Helfer (tuxmail-update.path/.service, /usr/local/sbin/tuxmail-update) lädt das Release von GitHub, prüft
+# SHA-256 (und, mit tuxmail_release_gpg_fingerprint, die GPG-Signatur), sichert die Daten, stellt um und
+# startet den Dienst; scheitert der Start, geht er zurück auf die alte Version. false = nur Hinweis.
+# Achtung: Danach tuxmail_version im Inventar nachziehen, sonst setzt der nächste Playbook-Lauf die alte Version zurück.
+tuxmail_self_update_enabled: true
+
 # --- Erster Administrator -----------------------------------------------------------
 tuxmail_admin_create: true
 tuxmail_admin_username: "admin"

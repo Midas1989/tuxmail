@@ -561,10 +561,10 @@ heruntergeladenen.
 | `.rpm` | Neue `.rpm` genauso installieren. | `sudo dnf remove tuxmail` bzw. `sudo zypper remove tuxmail` |
 | AppImage, Linux portabel | Neue Datei bzw. neues Archiv verwenden; bei portabel `data` mitnehmen. | Datei bzw. Ordner löschen. |
 | Android | Neue APK installieren, Daten bleiben erhalten. | Wie jede App. |
-| Server (Ansible) | `ansible-playbook … -e tuxmail_version=<neu> --tags tuxmail`. Das Playbook sichert vorher die Daten und bietet Rollback. | Dienst stoppen, `/opt/tuxmail`, `/etc/tuxmail`, `/var/lib/tuxmail` entfernen. |
+| Server (Ansible) | In der Oberfläche: Einstellungen → Administration → Update → „Jetzt aktualisieren“ (sichert vorher die Daten, prüft die Prüfsumme, geht bei einem Fehlstart zurück; Einzelheiten in `deploy/README.md`). Oder `ansible-playbook … -e tuxmail_version=<neu> --tags tuxmail`; das Playbook sichert vorher die Daten und bietet Rollback. | Dienst stoppen, `/opt/tuxmail`, `/etc/tuxmail`, `/var/lib/tuxmail` entfernen. |
 | Server (Docker) | Neues Image-Tag eintragen, `docker compose pull && docker compose up -d`. | `docker compose down` (Volume bleibt, bis du es löschst). |
 
-Eine automatische Update-Funktion im Programm gibt es noch nicht.
+Ein Update per Klick gibt es nur für Server, die mit Ansible eingerichtet wurden (Administration → Update). Docker-Server und die Desktop- und Mobil-Apps zeigen höchstens einen Hinweis; sie aktualisieren sich nicht selbst.
 
 ---
 
