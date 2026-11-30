@@ -4089,7 +4089,8 @@
       "reference": "Verwendungszweck",
       "payBy": "Aufgabe: bezahlen bis {date}",
       "payTask": "Aufgabe „Rechnung bezahlen“ anlegen",
-      "taskCreated": "Aufgabe angelegt."
+      "taskCreated": "Aufgabe angelegt.",
+      "dueShort": "fällig {date}"
     },
     "print": {
       "print": "Drucken (Umschalt: ganze Konversation)",

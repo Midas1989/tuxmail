@@ -91,7 +91,7 @@
     <div class="drawer" transition:fly={{ x: -280, duration: 180 }}><Sidebar /></div>
   {/if}
 
-  <div class="main">
+  <div class="main" class:reading={hasSelection && !hybrid}>
     <header class="topbar">
       <button class="icon-btn menu" aria-label={t('mail.sidebar.open')} aria-expanded={app.sidebarOpen} onclick={() => (app.sidebarOpen = !app.sidebarOpen)}><Menu size={19} /></button>
       <div class="search" role="search">
@@ -331,6 +331,10 @@
       padding: 0 4px 0 10px;
     }
     .grow {
+      display: none;
+    }
+    /* Reading a mail: its own bar has "back"; the search bar would only take room from the mail. */
+    .main.reading .topbar {
       display: none;
     }
   }

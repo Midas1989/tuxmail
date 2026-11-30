@@ -4090,7 +4090,8 @@
       "reference": "Payment reference",
       "payBy": "Task: pay by {date}",
       "payTask": "Create payment task",
-      "taskCreated": "Task created."
+      "taskCreated": "Task created.",
+      "dueShort": "due {date}"
     },
     "print": {
       "print": "Print (Shift: whole conversation)",

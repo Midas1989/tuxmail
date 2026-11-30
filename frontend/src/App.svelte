@@ -101,7 +101,7 @@
 <ConnectionBar />
 <UpdateBar />
 <AppUpdateBar />
-<div class="app" class:barred={connection.unreachable} class:framed={desktopWindow.custom} class:chat-open={app.route === 'mail' && !app.messageListView && app.selectedConversationId != null}>
+<div class="app" class:barred={connection.unreachable} class:framed={desktopWindow.custom} class:chat-open={app.route === 'mail' && ((!app.messageListView && app.selectedConversationId != null) || (app.messageListView && prefs.viewMode !== 'terminal' && app.selectedMessageId != null))}>
   <ActivityBar />
   <main id="main" class="main" tabindex="-1">
     {#if app.loadError}
@@ -201,7 +201,7 @@
     .app {
       padding-bottom: calc(var(--tm-bar-h) + var(--tm-safe-bottom));
     }
-    /* Phones: an open chat is full screen, like messenger apps. */
+    /* Phones: an open chat or mail is full screen, like messenger and mail apps ("back" in its own bar). */
     .app.chat-open {
       padding-bottom: 0;
     }

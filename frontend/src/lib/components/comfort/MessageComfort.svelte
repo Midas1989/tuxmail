@@ -14,6 +14,8 @@
   import Receipt from '@lucide/svelte/icons/receipt';
   import ListTodo from '@lucide/svelte/icons/list-todo';
   import Copy from '@lucide/svelte/icons/copy';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
+  import { phone } from '../../phone.svelte';
   import { app, comfort } from '../../state';
   import { fmt, t } from '../../i18n/index.svelte';
   import { CATEGORIES, type CategoryId, type MessageInsights } from '../../api/comfort';
@@ -27,11 +29,14 @@
   let ins = $state<MessageInsights | null>(null);
   let busy = $state(false);
   let taskCreated = $state(false);
+  /** Phones: the e-invoice card starts as one line (amount, due date) and opens on a tap. */
+  let invOpen = $state(false);
 
   $effect(() => {
     const id = messageId;
     ins = comfort.insights[id] ?? null;
     taskCreated = false;
+    invOpen = false;
     void comfort.loadSettings();
     void comfort.loadInsights(id).then((v) => {
       if (id === messageId) ins = v;
@@ -183,11 +188,21 @@
   {#if ins.invoice}
     {@const inv = ins.invoice}
     <section class="invoice" aria-label={t('comfort.invoice.title')}>
-      <div class="inv-head">
-        <Receipt size={16} aria-hidden="true" />
-        <strong>{t('comfort.invoice.title')}</strong>
-        <span class="fmt">{t(`comfort.invoice.format.${inv.format}`)}</span>
-      </div>
+      {#if phone.current}
+        <button class="inv-head inv-toggle" data-touch-compact aria-expanded={invOpen} onclick={() => (invOpen = !invOpen)} data-testid="invoice-toggle">
+          <Receipt size={16} aria-hidden="true" />
+          <strong>{t('comfort.invoice.title')}</strong>
+          <span class="inv-sum">{[inv.amount ? amount(inv.amount, inv.currency) : '', inv.due ? t('comfort.invoice.dueShort', { date: formatDate(inv.due) }) : ''].filter(Boolean).join(' · ')}</span>
+          <ChevronDown size={16} class={invOpen ? 'flip' : ''} aria-hidden="true" />
+        </button>
+      {:else}
+        <div class="inv-head">
+          <Receipt size={16} aria-hidden="true" />
+          <strong>{t('comfort.invoice.title')}</strong>
+          <span class="fmt">{t(`comfort.invoice.format.${inv.format}`)}</span>
+        </div>
+      {/if}
+      {#if !phone.current || invOpen}
       <dl>
         {#if inv.seller}<dt>{t('comfort.invoice.seller')}</dt><dd>{inv.seller}</dd>{/if}
         {#if inv.number}<dt>{t('comfort.invoice.number')}</dt><dd>{inv.number}</dd>{/if}
@@ -204,13 +219,15 @@
         {#if inv.reference}<dt>{t('comfort.invoice.reference')}</dt><dd>{inv.reference}</dd>{/if}
       </dl>
       <button class="btn" disabled={taskCreated} onclick={invoiceTask}><ListTodo size={15} /> {inv.due ? t('comfort.invoice.payBy', { date: formatDate(inv.due) }) : t('comfort.invoice.payTask')}</button>
+      {/if}
     </section>
   {/if}
 
-  {#if ins.category && (comfort.settings?.categories.enabled ?? true)}
+  <!-- Phones: the category is in the reader's "⋯" row (ReadingPane), not above the mail. -->
+  {#if ins.category && (comfort.settings?.categories.enabled ?? true) && !phone.current}
     <div class="cat">
       <label for="cat-{messageId}">{t('comfort.category.label')}</label>
-      <select id="cat-{messageId}" class="input sm" value={ins.category} onchange={setCategory}>
+          <select id="cat-{messageId}" class="input sm" value={ins.category} onchange={setCategory}>
         {#each CATEGORIES as c (c)}<option value={c}>{t(`comfort.category.${c}`)}</option>{/each}
       </select>
       {#if ins.categorySource === 'user'}<span class="muted">{t('comfort.category.manual')}</span>{/if}
@@ -269,6 +286,28 @@
     background: var(--tm-surface);
     max-width: 520px;
   }
+  .inv-toggle {
+    width: 100%;
+    min-height: 40px;
+    margin: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .inv-sum {
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--tm-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .inv-toggle :global(.flip) {
+    transform: rotate(180deg);
+  }
   .inv-head {
     display: flex;
     align-items: center;
@@ -315,5 +354,32 @@
     height: 28px;
     padding: 0 8px;
     font-size: 12.5px;
+  }
+  /* Phones: one short line, no label (the select shows the category). */
+  @media (max-width: 639px), (pointer: coarse) and (max-height: 500px) {
+    .cat {
+      margin: 0 14px 6px;
+    }
+    .cat label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .cat .input {
+      padding: 0 24px 0 8px;
+    }
+    .invoice {
+      margin: 0 12px 8px;
+      padding: 0 10px;
+      max-width: none;
+    }
+    .invoice dl {
+      margin-top: 4px;
+    }
+    .invoice > .btn {
+      margin-bottom: 10px;
+    }
   }
 </style>

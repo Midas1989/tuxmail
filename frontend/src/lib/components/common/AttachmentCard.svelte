@@ -97,6 +97,10 @@
   .card.compact {
     padding: 6px 4px 6px 6px;
   }
+  .card.compact .thumb {
+    width: 28px;
+    height: 28px;
+  }
   .card.onown {
     background: color-mix(in srgb, white 14%, transparent);
     border-color: color-mix(in srgb, white 25%, transparent);

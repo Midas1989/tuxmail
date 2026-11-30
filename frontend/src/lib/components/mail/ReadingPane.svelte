@@ -21,9 +21,10 @@
   import Tags from '@lucide/svelte/icons/tags';
   import FolderKanban from '@lucide/svelte/icons/folder-kanban';
   import TagChips from '../common/TagChips.svelte';
-  import { app, prefs } from '../../state';
+  import { app, comfort, prefs } from '../../state';
+  import { CATEGORIES, type CategoryId } from '../../api/comfort';
   import { FLAG_FLAGGED, type Address } from '../../types';
-  import { formatFullDate, t } from '../../i18n/index.svelte';
+  import { formatFullDate, formatListDate, t } from '../../i18n/index.svelte';
   import Avatar from '../common/Avatar.svelte';
   import AttachmentCard from '../common/AttachmentCard.svelte';
   import MailFrame from './MailFrame.svelte';
@@ -31,9 +32,13 @@
   import MessageInvitations from '../calendar/MessageInvitations.svelte';
   import MessageComfort from '../comfort/MessageComfort.svelte'; // spam, S/MIME, newsletter, e-invoice
   import ComfortToolbar from '../comfort/ComfortToolbar.svelte';
+  import Ellipsis from '@lucide/svelte/icons/ellipsis';
+  import { phone } from '../../phone.svelte';
 
   let allowRemote = $state(false);
   let showAllRecipients = $state(false);
+  /** Phones: the rarely used actions are in a second row behind "⋯". */
+  let moreActions = $state(false);
   /** HTML with remote images routed through the image proxy (after "Bilder laden"). */
   let remoteHtml = $state<string | null>(null);
   let remoteBusy = $state(false);
@@ -43,6 +48,7 @@
     allowRemote = !!app.message?.remoteLoaded;
     remoteHtml = null;
     showAllRecipients = false;
+    moreActions = false;
   });
 
   const m = $derived(app.message);
@@ -85,15 +91,29 @@
       <button use:needsOnlineToMove={notOffline} class="icon-btn" title={t('common.action.archive')} aria-label={t('common.action.archive')} onclick={() => app.moveToRole(m.id, 'archive')}><Archive size={17} /></button>
       <button use:needsOnlineToMove={notOffline} class="icon-btn" title={t('common.action.delete')} aria-label={t('common.action.delete')} onclick={() => app.moveToRole(m.id, 'trash')}><Trash size={17} /></button>
       <MoveMenu messageId={m.id} accountId={m.accountId} currentFolderIds={m.folderIds} />
+      <button class="icon-btn more-btn" title={t('nav.more')} aria-label={t('nav.more')} aria-expanded={moreActions} onclick={() => (moreActions = !moreActions)} data-testid="reader-more"><Ellipsis size={18} /></button>
+      <div class="secondary" class:open={moreActions} data-testid="reader-secondary">
       <button class="icon-btn" title={t('common.action.flag')} aria-label={t('common.action.flag')} aria-pressed={flagged} onclick={() => app.toggleFlag(m.id)}><Star size={17} class={flagged ? 'starred' : ''} /></button>
       <button class="icon-btn" title={t('common.action.markUnread')} aria-label={t('common.action.markUnread')} onclick={() => app.toggleRead(m.id)}><Mail size={17} /></button>
       <button use:needsOnline={notOffline} class="icon-btn" title={t('organize.tags.menu') + ' (T)'} aria-label={t('organize.tags.menu')} onclick={() => app.openTagPicker([{ kind: 'message', id: m.id }], m.tagIds ?? [])}><Tags size={17} /></button>
       <button use:needsOnline={notOffline} class="icon-btn" title={t('organize.project.menu')} aria-label={t('organize.project.menu')} onclick={() => app.openProjectPicker([{ kind: 'message', id: m.id }])}><FolderKanban size={17} /></button>
       <ComfortToolbar messageId={m.id} conversationId={m.conversationId} />
+      {#if phone.current && comfort.insights[m.id]?.category && (comfort.settings?.categories.enabled ?? true)}
+        <select
+          class="input cat-select"
+          aria-label={t('comfort.category.label')}
+          value={comfort.insights[m.id]?.category}
+          onchange={(e) => void comfort.changeCategory([m.id], (e.currentTarget as HTMLSelectElement).value as CategoryId)}
+          data-testid="reader-category"
+        >
+          {#each CATEGORIES as c (c)}<option value={c}>{t(`comfort.category.${c}`)}</option>{/each}
+        </select>
+      {/if}
       <span class="grow"></span>
       <button class="btn btn-ghost conv" onclick={() => app.setViewMode('chat')} title={t('mail.view.showAsConversation') + ' (Ctrl+Shift+V)'}>
         <MessagesSquare size={16} /> <span class="hide-sm">{t('mail.view.showAsConversation')}</span>
       </button>
+      </div>
     </div>
     {#if team.activeId != null}<TeamPanel messageId={m.id} />{/if}
 
@@ -105,18 +125,19 @@
             <TagChips ids={m.tagIds} max={6} onclick={(id) => app.select({ kind: 'tag', tagId: id })} />
             {#each m.projectIds ?? [] as pid (pid)}
               {@const p = app.project(pid)}
-              {#if p}<button class="proj" style:--c={p.color} onclick={() => app.openProject(pid)}><FolderKanban size={11} aria-hidden="true" /> {p.name}</button>{/if}
+              {#if p}<button class="proj" data-touch-compact style:--c={p.color} onclick={() => app.openProject(pid)}><FolderKanban size={11} aria-hidden="true" /> {p.name}</button>{/if}
             {/each}
           </div>
         {/if}
         <div class="sender">
-          <Avatar name={m.from[0]?.name || m.from[0]?.email || '?'} seed={m.from[0]?.email} size={40} />
+          <Avatar name={m.from[0]?.name || m.from[0]?.email || '?'} seed={m.from[0]?.email} size={phone.current ? 32 : 40} />
           <div class="who">
             <div class="l1">
-              <span class="name">{m.from[0]?.name || m.from[0]?.email}</span>
+              <span class="name" title={m.from[0]?.email}>{m.from[0]?.name || m.from[0]?.email}</span>
               <span class="email">&lt;{m.from[0]?.email}&gt;</span>
             </div>
             <div class="l2">
+              {#if phone.current}<time datetime={m.date} title={formatFullDate(m.date)}>{formatListDate(m.date)}</time> · {/if}
               {#if showAllRecipients || rcptCount <= 2}
                 <span>{t('mail.reader.to')}: {fmt(m.to)}</span>
                 {#if m.cc.length}<span> · {t('mail.reader.cc')}: {fmt(m.cc)}</span>{/if}
@@ -125,7 +146,7 @@
               {/if}
             </div>
           </div>
-          <div class="meta">
+          <div class="meta" class:hidden-phone={phone.current}>
             <time datetime={m.date}>{formatFullDate(m.date)}</time>
             {#if acc}<span class="acc"><span class="dot" style:background={acc.color}></span>{acc.displayName}</span>{/if}
           </div>
@@ -163,7 +184,7 @@
       {#if m.attachments.length}
         <div class="atts" aria-label={t('mail.reader.attachments', { count: m.attachments.length })}>
           {#each m.attachments as a (a.id)}
-            <AttachmentCard attachment={a} />
+            <AttachmentCard attachment={a} compact={phone.current} />
           {/each}
         </div>
       {/if}
@@ -177,7 +198,7 @@
         {#if m.preview}<p class="preview-only">{m.preview}</p>{/if}
       {:else}
         <div class="body" class:html={!!m.html}>
-          <MailFrame html={remoteHtml ?? m.html} text={m.text} {allowRemote} dark={prefs.effectiveTheme === 'dark'} title={t('mail.reader.bodyTitle', { subject: m.subject })} />
+          <MailFrame html={remoteHtml ?? m.html} text={m.text} {allowRemote} dark={prefs.effectiveTheme === 'dark'} title={t('mail.reader.bodyTitle', { subject: m.subject })} autoHeight={phone.current} maxHeight={200000} />
         </div>
       {/if}
     </div>
@@ -229,8 +250,12 @@
   .conv {
     color: var(--tm-accent-text);
   }
-  .back {
+  .back,
+  .more-btn {
     display: none;
+  }
+  .secondary {
+    display: contents;
   }
   :global(.starred) {
     color: #f59e0b;
@@ -376,10 +401,15 @@
     margin: 0;
     font-size: 13px;
   }
-  @media (max-width: 1439px) {
+  /* Labels only where the whole bar fits; icons never shrink. */
+  @media (max-width: 1679px) {
     .hide-sm {
       display: none;
     }
+  }
+  .toolbar .icon-btn,
+  .toolbar :global(.icon-btn) {
+    flex-shrink: 0;
   }
   @media (max-width: 899px) {
     .back {
@@ -412,14 +442,99 @@
     cursor: pointer;
   }
 
-  /* Phones (also with a large system font): the action bar wraps, name and date never overlap. */
+  /* Phones (also with a large system font): one row of the main actions, the rest behind "⋯";
+     a compact header, so that the mail itself fills most of the screen. */
   @media (max-width: 639px), (pointer: coarse) and (max-height: 500px) {
     .toolbar {
       flex-wrap: wrap;
       row-gap: 2px;
+      gap: 0;
+      padding: 4px 6px;
+      min-height: 0;
+      justify-content: space-between;
+    }
+    .toolbar .btn {
+      padding: 0 8px;
+    }
+    .more-btn {
+      display: inline-flex;
+    }
+    .secondary {
+      display: none;
+    }
+    .secondary.open {
+      display: flex;
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--tm-line);
+      padding-top: 2px;
+    }
+    .secondary .grow {
+      display: none;
+    }
+    .cat-select {
+      flex: 1 1 100%;
+      width: 100%;
+      margin: 2px 0 4px;
     }
     .sep {
       display: none;
+    }
+    .head {
+      padding: 10px 14px 6px;
+    }
+    .subject {
+      margin: 0 0 8px;
+      font-size: 17px;
+      line-height: 1.25;
+    }
+    .sender {
+      gap: 8px;
+      row-gap: 2px;
+    }
+    .email,
+    .hidden-phone {
+      display: none;
+    }
+    .l2 {
+      margin-top: 0;
+    }
+    .l2 {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .notice {
+      margin: 0 12px 8px;
+    }
+    .atts {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding: 0 12px 8px;
+      gap: 6px;
+      scrollbar-width: none;
+    }
+    .atts > :global(*) {
+      flex: 0 0 auto;
+      max-width: 75%;
+    }
+    /* The whole mail scrolls (header, then text), like other mail apps; the frame is as tall as the mail. */
+    .scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .scroll > :global(*) {
+      flex-shrink: 0;
+    }
+    .body {
+      flex: none;
+      min-height: 0;
+      margin: 0 4px 4px;
+    }
+    .org {
+      margin: -2px 0 8px;
     }
     .sender {
       flex-wrap: wrap;
@@ -433,6 +548,8 @@
       justify-content: space-between;
       flex-wrap: wrap;
       white-space: normal;
+      font-size: 11.5px;
+      padding-left: 40px;
     }
     .l1 {
       overflow-wrap: anywhere;

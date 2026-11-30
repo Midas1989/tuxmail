@@ -93,6 +93,7 @@
       html{color-scheme:${dark ? 'dark' : 'light'}}
       body{margin:0;padding:20px 24px;font:14px/1.55 system-ui,-apple-system,'Segoe UI',Roboto,Ubuntu,'Noto Sans',Arial,sans-serif;
         color:${dark ? '#e7e9ee' : '#1f2328'};background:${dark ? '#161920' : '#ffffff'};overflow-wrap:anywhere}
+      @media (max-width:560px){body{padding:10px 12px}}
       img{max-width:100%;height:auto}
       img[data-tracker]{display:none}
       img[data-remote-src]{width:24px!important;height:24px!important;outline:1px dashed ${dark ? '#353b47' : '#d0d7de'};vertical-align:middle}
