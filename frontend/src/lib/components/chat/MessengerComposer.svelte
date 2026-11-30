@@ -472,7 +472,7 @@
   {:else if app.aiReady && !aiShared && !text && app.items.at(-1) && !app.items.at(-1)?.isOwn}
     <AiAccessNote accountIds={convAccountIds} />
   {:else if !app.aiReady && !text && app.items.at(-1) && !app.items.at(-1)?.isOwn}
-    <div class="ai-chips">
+    <div class="ai-chips enable-hint">
       <button class="ai-hint" onclick={() => app.openAiSettings()}><Sparkles size={13} /> {t('chat.ai.enableHint')}</button>
     </div>
   {/if}
@@ -579,7 +579,7 @@
     {#if isMail}
       <div class="sig-line">
         {#if signature}
-          <button class="sig-toggle" aria-expanded={sigOpen} onclick={() => (sigOpen = !sigOpen)} title={t('chat.signature.expand')}>
+          <button class="sig-toggle" data-touch-compact aria-expanded={sigOpen} onclick={() => (sigOpen = !sigOpen)} title={t('chat.signature.expand')}>
             — {t('chat.signature.label')}: <span class="sig-prev">{sigPreview || signature.name}</span>
             <ChevronDown size={12} aria-hidden="true" />
           </button>
@@ -587,7 +587,7 @@
           <span class="sig-none">— {t('chat.signature.none')}</span>
         {/if}
         <label class="sr-only" for="chat-sig-select">{t('chat.signature.switch')}</label>
-        <select id="chat-sig-select" class="sig-select" value={signature?.id ?? ''} onchange={(e) => {
+        <select id="chat-sig-select" class="sig-select" class:phone-closed={!sigOpen} value={signature?.id ?? ''} onchange={(e) => {
           const v = (e.currentTarget as HTMLSelectElement).value;
           sigChoice = v === '' ? null : Number(v);
         }} title={t('chat.signature.switch')}>
@@ -595,7 +595,7 @@
           {#each app.signatures as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
         </select>
         {#if signature}
-          <button class="icon-btn sig-x" aria-label={t('chat.signature.remove')} title={t('chat.signature.remove')} onclick={() => (sigChoice = null)}><X size={13} /></button>
+          <button class="icon-btn sig-x" data-touch-compact aria-label={t('chat.signature.remove')} title={t('chat.signature.remove')} onclick={() => (sigChoice = null)}><X size={13} /></button>
         {/if}
       </div>
       {#if sigOpen && signature}
@@ -1016,6 +1016,23 @@
     .sig-full {
       margin-left: 8px;
       margin-right: 8px;
+    }
+    /* Phones: the conversation gets the room. The signature is one small line (the picker opens with it),
+       the "enable AI suggestions" hint stays in the settings. */
+    .sig-line {
+      margin-top: 0;
+    }
+    .sig-select.phone-closed {
+      display: none;
+    }
+    :global(html:root:root) .sig-toggle,
+    :global(html:root:root) .sig-x {
+      min-height: 28px;
+      min-width: 28px;
+      font-size: 11.5px;
+    }
+    .enable-hint {
+      display: none;
     }
     .chip-label {
       display: none;

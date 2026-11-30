@@ -17,6 +17,9 @@
   import Link from '@lucide/svelte/icons/link';
   import FileText from '@lucide/svelte/icons/file-text';
   import LogOut from '@lucide/svelte/icons/log-out';
+  import Ellipsis from '@lucide/svelte/icons/ellipsis';
+  import ContextMenu, { type MenuItem } from '../components/common/ContextMenu.svelte';
+  import { phone } from '../phone.svelte';
   import { app, cloud } from '../state';
   import { joinPath, parentPath } from '../state/cloud.svelte';
   import { formatSize, t } from '../i18n/index.svelte';
@@ -185,6 +188,19 @@
     quota && quota.used >= 0 ? (quota.available >= 0 ? t('files.quota', { used: formatSize(quota.used), total: formatSize(quota.used + quota.available) }) : t('files.quotaUnlimited', { used: formatSize(quota.used) })) : '',
   );
   const quotaPct = $derived(quota && quota.used >= 0 && quota.available > 0 ? Math.min(100, (quota.used / (quota.used + quota.available)) * 100) : 0);
+
+  // Phones: one "⋯" per row instead of a second line of icons under every file.
+  let rowMenu = $state<{ x: number; y: number; acc: CloudAccount; e: CloudEntry; spaceRoot: boolean } | null>(null);
+  function rowItems(r: { acc: CloudAccount; e: CloudEntry; spaceRoot: boolean }): MenuItem[] {
+    const items: MenuItem[] = [];
+    if (!r.e.dir) items.push({ id: 'dl', label: t('files.download'), icon: Download, run: () => void download(r.e) });
+    if (r.acc.capabilities.share && !(r.spaceRoot && r.e.dir)) items.push({ id: 'share', label: t('files.share'), icon: Share2, run: () => { sharing = { account: r.acc, entry: r.e }; } });
+    if (!r.spaceRoot) {
+      items.push({ id: 'rename', label: t('files.rename'), icon: Pencil, run: () => void rename(r.e) });
+      items.push({ id: 'delete', label: t('common.action.delete'), icon: Trash, danger: true, run: () => { deleting = r.e; } });
+    }
+    return items;
+  }
 </script>
 
 <ScreenShell title={t('nav.files')} subtitle={t('files.subtitle')}>
@@ -256,6 +272,9 @@
         {#key acc.id}
           <CloudBrowser accountId={acc.id} bind:path reloadKey={reload} onfile={download}>
             {#snippet actions(e)}
+              {#if phone.current}
+                <button class="icon-btn" onclick={(ev) => (rowMenu = { x: ev.clientX - 200, y: ev.clientY, acc, e, spaceRoot: isSpaceRoot })} aria-label={t('nav.more')} aria-haspopup="menu" title={e.name}><Ellipsis size={16} /></button>
+              {:else}
               <span class="row-acts">
                 {#if !e.dir}
                   <button class="icon-btn" onclick={() => download(e)} aria-label={t('files.downloadFile', { name: e.name })} title={t('files.download')}><Download size={15} /></button>
@@ -268,6 +287,7 @@
                   <button class="icon-btn danger" onclick={() => (deleting = e)} aria-label={t('files.deleteFile', { name: e.name })} title={t('common.action.delete')}><Trash size={15} /></button>
                 {/if}
               </span>
+              {/if}
             {/snippet}
           </CloudBrowser>
         {/key}
@@ -329,6 +349,9 @@
 {/if}
 {#if sharing}
   <CloudShareDialog account={sharing.account} entry={sharing.entry} file={sharing.file} onclose={() => (sharing = null)} oncreated={() => sharesReload++} />
+{/if}
+{#if rowMenu}
+  <ContextMenu x={rowMenu.x} y={rowMenu.y} items={rowItems(rowMenu)} label={rowMenu.e.name} onclose={() => (rowMenu = null)} />
 {/if}
 {#if deleting}
   {@const d = deleting}

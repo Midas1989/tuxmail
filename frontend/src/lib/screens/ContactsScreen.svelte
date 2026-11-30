@@ -28,6 +28,7 @@
   import ContactForm, { blankContact, cleanContact } from '../components/contacts/ContactForm.svelte';
   import MergeDialog from '../components/contacts/MergeDialog.svelte';
   import { safeHref } from '../safeurl';
+  import { phone } from '../phone.svelte';
   import { CONTACTS_ALL, CONTACTS_META } from '../state/prefetch';
   import { warmFetch, warmValue } from '../state/warm';
 
@@ -239,14 +240,14 @@
     {#if selected}
       <div class="dhead">
         <button class="icon-btn back" aria-label={t('common.action.back')} onclick={() => (selectedId = null)}><ArrowLeft size={18} /></button>
-        <Avatar name={selected.displayName} seed={selected.emails[0]?.value ?? selected.id} size={72} url={selected.photoUrl} />
+        <span class="dav"><Avatar name={selected.displayName} seed={selected.emails[0]?.value ?? selected.id} size={phone.current ? 52 : 72} url={selected.photoUrl} /></span>
         <div class="dn">
           <h2>{selected.displayName}</h2>
           {#if selected.title || selected.org}<p>{[selected.title, selected.org, selected.department].filter(Boolean).join(' · ')}</p>{/if}
           <p class="book">{bookOf(selected)?.name ?? ''}{#if bookOf(selected)?.accountName}&nbsp;· {t('contacts.syncedWith', { account: bookOf(selected)?.accountName ?? '' })}{/if}</p>
         </div>
         <div class="dact">
-          <button class="btn" onclick={() => startEdit(selected!)}><Pencil size={14} /> {t('common.action.edit')}</button>
+          <button class="btn" onclick={() => startEdit(selected!)} aria-label={t('common.action.edit')}><Pencil size={14} /> <span class="edit-label">{t('common.action.edit')}</span></button>
           <button class="icon-btn" aria-label={t('common.action.delete')} title={t('common.action.delete')} onclick={() => (confirmDelete = true)}><Trash size={16} /></button>
         </div>
       </div>
@@ -695,8 +696,37 @@
     .back {
       display: inline-grid;
     }
+    /* Back and the actions on the first line, picture and name below over the full width
+       (they were squeezed into a narrow column, one word per line). */
     .dhead {
       flex-wrap: wrap;
+      gap: 6px 12px;
+    }
+    .back {
+      order: 0;
+    }
+    .dact {
+      order: 1;
+      flex: 1 1 calc(100% - 60px);
+      justify-content: flex-end;
+    }
+    .dav {
+      order: 2;
+    }
+    .dn {
+      order: 3;
+      flex: 1 1 calc(100% - 70px);
+    }
+    .edit-label {
+      display: none;
+    }
+    /* Label above value: long labels ("Geschäftlich · E-Mail") no longer squeeze the values. */
+    dl {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+    dd + dt {
+      margin-top: 8px;
     }
   }
 </style>

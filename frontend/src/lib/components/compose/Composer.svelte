@@ -35,6 +35,8 @@
       /* ignore */
     }
   }
+  /** Phones: signature, cloud, secret link, spelling, meeting and encryption behind "⋯" (they took two more rows). */
+  let toolsOpen = $state(false);
 </script>
 
 <script lang="ts">
@@ -49,6 +51,7 @@
   import Quote from '@lucide/svelte/icons/quote';
   import LinkIcon from '@lucide/svelte/icons/link';
   import Paperclip from '@lucide/svelte/icons/paperclip';
+  import Ellipsis from '@lucide/svelte/icons/ellipsis';
   import Trash from '@lucide/svelte/icons/trash';
   import SendIcon from '@lucide/svelte/icons/send';
   import Signature from '@lucide/svelte/icons/signature';
@@ -501,11 +504,13 @@
       <span class="sep"></span>
       <button class="icon-btn" title={t('compose.bullets')} aria-label={t('compose.bullets')} onclick={() => exec('insertUnorderedList')}><List size={16} /></button>
       <button class="icon-btn" title={t('compose.numbers')} aria-label={t('compose.numbers')} onclick={() => exec('insertOrderedList')}><ListOrdered size={16} /></button>
+      <button class="icon-btn" title={t('compose.attach')} aria-label={t('compose.attach')} onclick={() => fileInput?.click()}><Paperclip size={16} /></button>
+      <button class="icon-btn tb-more-btn" title={t('nav.more')} aria-label={t('nav.more')} aria-expanded={toolsOpen} onclick={() => (toolsOpen = !toolsOpen)} data-testid="compose-more"><Ellipsis size={16} /></button>
+      <span class="tb-more" class:open={toolsOpen}>
       <button class="icon-btn" title={t('compose.quote')} aria-label={t('compose.quote')} onclick={() => exec('formatBlock', 'blockquote')}><Quote size={16} /></button>
       <button class="icon-btn" title={t('compose.link')} aria-label={t('compose.link')} onclick={addLink}><LinkIcon size={16} /></button>
       <span class="sep"></span>
       <button class="icon-btn" title={t('compose.insertSignature')} aria-label={t('compose.insertSignature')} onclick={insertSignature}><Signature size={16} /></button>
-      <button class="icon-btn" title={t('compose.attach')} aria-label={t('compose.attach')} onclick={() => fileInput?.click()}><Paperclip size={16} /></button>
       {#if app.api.kind === 'http'}
         <button class="icon-btn" title={t('compose.secret.button')} aria-label={t('compose.secret.button')} onclick={() => (secretDialog = true)}><KeyRound size={16} /></button>
       {/if}
@@ -515,6 +520,7 @@
         <PgpUnlockDialog id={unlockKey} email={identity?.email ?? ''} onclose={() => (unlockKey = null)} ondone={() => { unlockKey = null; error = null; void doSend(); }} />
       {/if}
       <ComposerComfort {editor} {identityId} fromEmail={identity?.email ?? ''} recipients={[...to, ...cc, ...bcc]} {subject} bind:crypto />
+      </span>
       <input type="file" multiple hidden bind:this={fileInput} onchange={(e) => addFiles((e.currentTarget as HTMLInputElement).files)} />
     </div>
 
@@ -674,6 +680,12 @@
     width: 30px;
     height: 30px;
   }
+  .tb-more {
+    display: contents;
+  }
+  .tb-more-btn {
+    display: none;
+  }
   .sep {
     width: 1px;
     height: 18px;
@@ -789,6 +801,32 @@
     display: none;
   }
   @media (max-width: 639px), (pointer: coarse) and (max-height: 500px) {
+    /* Phones: the text gets the room. One row of formatting (the rest behind "⋯", it took two more
+       rows), and the sheet uses the screen height. */
+    .tb-more-btn {
+      display: inline-flex;
+      margin-left: auto;
+    }
+    .tb-more {
+      display: none;
+    }
+    .tb-more.open {
+      display: flex;
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px;
+    }
+    .toolbar > .sep {
+      display: none;
+    }
+    .composer {
+      min-height: calc(100dvh - var(--tm-safe-top) - 150px);
+    }
+    .editor {
+      max-height: none;
+      min-height: 160px;
+    }
     .att {
       flex-wrap: wrap;
     }

@@ -292,17 +292,23 @@
       flex: none;
       width: auto;
     }
+    /* One line per file: name, size, "⋯" (the size and actions used to wrap onto a second line). */
+    .list tr {
+      flex-wrap: nowrap;
+    }
     .list td.name {
       flex: 1 1 0;
-      min-width: 60%;
+      min-width: 0;
       max-width: none;
       width: auto;
     }
     .list td.num {
-      flex: 1 1 auto;
+      flex: none;
       width: auto;
-      text-align: left;
-      padding-left: 38px;
+      text-align: right;
+      padding-left: 0;
+      font-size: 12px;
+      color: var(--tm-muted);
     }
     .list td.act {
       width: auto;

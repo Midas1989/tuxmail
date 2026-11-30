@@ -24,6 +24,8 @@
   import QueryBar from '../components/search/QueryBar.svelte';
   import Popover from '../components/common/Popover.svelte';
   import ChannelIcon from '../components/common/ChannelIcon.svelte';
+  import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+  import { phone } from '../phone.svelte';
 
   onMount(() => {
     void search.loadProfiles();
@@ -104,6 +106,17 @@
 
   const histMax = $derived(Math.max(1, ...(r?.histogram ?? []).map((b) => b.count)));
 
+  // Phones: the filter chips fill half the screen; they open with "Filter" (with the number of active ones).
+  let filtersOpen = $state(false);
+  const activeFilters = $derived(
+    (search.scopes.length ? 1 : 0) +
+      (search.accountIds.length ? 1 : 0) +
+      (search.folderIds.length ? 1 : 0) +
+      (search.excludeTrashSpam ? 0 : 1) +
+      (search.from || search.to ? 1 : 0) +
+      (search.location !== 'auto' ? 1 : 0),
+  );
+
   let profileName = $state('');
   async function saveProfile() {
     const name = profileName.trim();
@@ -138,6 +151,11 @@
         </div>
       {/if}
       <button class="btn btn-primary go" onclick={() => search.run()} disabled={search.loading}><Search size={15} /> {t('search.run')}</button>
+      {#if phone.current}
+        <button class="btn filters-btn" aria-expanded={filtersOpen} aria-controls="search-filters" onclick={() => (filtersOpen = !filtersOpen)} data-testid="search-filters-toggle">
+          <SlidersHorizontal size={15} /> {t('search.filters')}{activeFilters ? ` (${activeFilters})` : ''}
+        </button>
+      {/if}
       <button class="btn save-sf" onclick={() => (app.organizeDialog = { kind: 'searchFolder', query: search.text.trim() })} disabled={!search.text.trim()} title={t('organize.searchFolder.saveAs')}>
         <FolderSearch size={15} /> <span class="hide-sm">{t('organize.searchFolder.saveAs')}</span>
       </button>
@@ -195,7 +213,7 @@
       </Popover>
     </div>
 
-    <div class="row2" role="group" aria-label={t('search.filters')}>
+    <div class="row2" id="search-filters" role="group" aria-label={t('search.filters')} hidden={phone.current && !filtersOpen}>
       {#each ALL_SCOPES as s (s)}
         <button class="fchip" aria-pressed={search.scopes.includes(s)} onclick={() => search.toggleScope(s)}>{scopeLabel(s)}</button>
       {/each}
@@ -343,6 +361,9 @@
 </section>
 
 <style>
+  .row2[hidden] {
+    display: none;
+  }
   .search {
     flex: 1;
     min-width: 0;
