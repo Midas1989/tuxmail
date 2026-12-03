@@ -42,4 +42,32 @@ describe('mail search field', () => {
     expect(set).toHaveBeenLastCalledWith('');
     expect(field.value).toBe('');
   });
+
+  it('keeps the first typed letter', async () => {
+    vi.useFakeTimers();
+    try {
+      const set = vi.spyOn(app, 'setSearch').mockImplementation(async (q) => {
+        app.search = q;
+      });
+      vi.spyOn(app, 'reloadList').mockResolvedValue();
+      const root = render(MailScreen, {} as never);
+      const field = root.querySelector<HTMLInputElement>('input[data-search]')!;
+      for (const ch of 'Angebot') {
+        field.value += ch;
+        // In a browser, typing runs the field's own listener (bind:value), then pending effects,
+        // then the delegated oninput. jsdom's dispatchEvent runs both without effects in between,
+        // so the two steps are separate here: first the field only (no bubbling), effects, then oninput.
+        field.dispatchEvent(new Event('input', { bubbles: false }));
+        await Promise.resolve();
+        flushSync();
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        flushSync();
+      }
+      expect(field.value).toBe('Angebot');
+      vi.advanceTimersByTime(300);
+      expect(set).toHaveBeenLastCalledWith('Angebot');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

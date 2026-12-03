@@ -2,6 +2,7 @@
 <script lang="ts">
   import TerminalView from '../components/mail/TerminalView.svelte';
   import { fade, fly } from 'svelte/transition';
+  import { untrack } from 'svelte';
   import Search from '@lucide/svelte/icons/search';
   import Menu from '@lucide/svelte/icons/menu';
   import Command from '@lucide/svelte/icons/command';
@@ -49,10 +50,15 @@
   }
   // The search can also be changed elsewhere (terminal view "/", folder switch):
   // the field always shows the search that filters the list, so it can be
-  // edited or cleared here. Not while a typed change is still pending.
+  // edited or cleared here. Not while a typed change is still pending, and
+  // only when the active search changes: reacting to the field itself reset it
+  // after the first typed letter (before its debounce timer was set), which
+  // swallowed that letter.
   $effect(() => {
     const active = app.search;
-    if (timer == null && active !== searchText.trim()) searchText = active;
+    untrack(() => {
+      if (timer == null && active !== searchText.trim()) searchText = active;
+    });
   });
 
   const hybrid = $derived(prefs.viewMode === 'hybrid');
