@@ -70,4 +70,22 @@ describe('mail search field', () => {
       vi.useRealTimers();
     }
   });
+
+  it('never writes into the field while it has the focus', async () => {
+    vi.spyOn(app, 'setSearch').mockImplementation(async (q) => {
+      app.search = q;
+    });
+    vi.spyOn(app, 'reloadList').mockResolvedValue();
+    const root = render(MailScreen, {} as never);
+    const field = root.querySelector<HTMLInputElement>('input[data-search]')!;
+    field.focus();
+    field.value = 'Ange'; // the keyboard is ahead of the debounced search
+    app.search = 'Ang'; // the search for an earlier state arrives
+    flushSync();
+    expect(field.value).toBe('Ange');
+    field.blur();
+    app.search = 'rechnung'; // set elsewhere while the field is not in use
+    flushSync();
+    expect(field.value).toBe('rechnung');
+  });
 });

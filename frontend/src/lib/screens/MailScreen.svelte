@@ -28,9 +28,14 @@
   import SyncIndicator from '../components/SyncIndicator.svelte';
   import { desktopWindow } from '../native/window.svelte';
 
+  // The field is the source of truth while it is used: the app never writes into it while it has the
+  // focus (Android keyboards compose words in the field; a value set from outside meanwhile breaks the
+  // input or closes the keyboard). searchText mirrors it for the clear button.
   let searchText = $state(app.search);
+  let field = $state<HTMLInputElement>();
   let timer: ReturnType<typeof setTimeout> | null = null;
-  function onSearchInput() {
+  function onSearchInput(e: Event) {
+    searchText = (e.currentTarget as HTMLInputElement).value;
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = null;
@@ -45,7 +50,9 @@
   }
   function clearSearch() {
     if (timer) clearTimeout(timer);
+    timer = null;
     searchText = '';
+    if (field) field.value = '';
     void app.setSearch('');
   }
   // The search can also be changed elsewhere (terminal view "/", folder switch):
@@ -57,7 +64,9 @@
   $effect(() => {
     const active = app.search;
     untrack(() => {
-      if (timer == null && active !== searchText.trim()) searchText = active;
+      if (!field || timer != null || document.activeElement === field || active === field.value.trim()) return;
+      field.value = active;
+      searchText = active;
     });
   });
 
@@ -104,8 +113,9 @@
         <Search size={16} aria-hidden="true" />
         <input
           type="search"
-          bind:value={searchText}
+          bind:this={field}
           oninput={onSearchInput}
+          enterkeyhint="search"
           onkeydown={(e) => {
             if (e.key === 'Escape') {
               clearSearch();
@@ -117,11 +127,9 @@
           data-search
         />
         <button class="clear" aria-label={t('search.bar.advanced')} title={t('search.bar.advanced')} onclick={openAdvanced}><SlidersHorizontal size={14} /></button>
-        {#if searchText}
-          <button class="clear" aria-label={t('search.bar.clear')} onclick={clearSearch}><X size={14} /></button>
-        {:else}
-          <button class="kbd palette-hint" onclick={() => (app.paletteOpen = true)} title={t('common.palette.title')}>Ctrl K</button>
-        {/if}
+        <!-- Both stay in the DOM (only hidden): nothing next to the field is inserted or removed while typing. -->
+        <button class="clear" hidden={!searchText} aria-label={t('search.bar.clear')} onclick={clearSearch}><X size={14} /></button>
+        <button class="kbd palette-hint" hidden={!!searchText} onclick={() => (app.paletteOpen = true)} title={t('common.palette.title')}>Ctrl K</button>
       </div>
       <div class="grow"></div>
       {#if app.connection !== 'online'}
@@ -168,6 +176,9 @@
 
 
 <style>
+  .search > button[hidden] {
+    display: none;
+  }
   .mail {
     display: flex;
     flex: 1;
