@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Midas1989/Mailclient/internal/domain"
+	"github.com/Midas1989/Mailclient/internal/store"
 )
 
 // batchCounting counts single and batched body downloads of the IMAP provider.
@@ -43,7 +44,7 @@ func TestBodiesDownloadedInBatches(t *testing.T) {
 			ctx := context.Background()
 			ext := srv.ext(t)
 			now := time.Now().Truncate(time.Second)
-			const n = 120
+			const n = 40 // small: the test also runs under the race detector
 			for i := range n {
 				appendMail(t, ctx, ext, "INBOX", mail(fmt.Sprintf("m%d@x", i), "Carol <carol@example.org>", "Alice <alice@example.org>", fmt.Sprintf("Mail %d", i), now.Add(-time.Duration(i)*time.Hour), "", fmt.Sprintf("Inhalt %d", i)))
 			}
@@ -60,14 +61,24 @@ func TestBodiesDownloadedInBatches(t *testing.T) {
 				c.Providers = reg
 				c.BackfillBatch = 300 // the default (the test environment uses 2)
 			})
-			e.eventually("all bodies", func() bool {
+			// Longer than e.eventually: with the race detector the first sync of many mails is slow.
+			deadline := time.Now().Add(60 * time.Second)
+			for {
+				done := true
 				for i := range n {
 					if !e.has(fmt.Sprintf("m%d@x", i)) || e.msg(fmt.Sprintf("m%d@x", i)).BlobHash == "" {
-						return false
+						done = false
+						break
 					}
 				}
-				return true
-			})
+				if done {
+					break
+				}
+				if time.Now().After(deadline) {
+					t.Fatal("timeout waiting for all bodies")
+				}
+				time.Sleep(20 * time.Millisecond)
+			}
 			e.eventually("idle", e.idle)
 			if fail {
 				if raw.Load() < n {
@@ -75,8 +86,8 @@ func TestBodiesDownloadedInBatches(t *testing.T) {
 				}
 				return
 			}
-			if raw.Load() != 0 || batch.Load() > 4 || batched.Load() != n {
-				t.Errorf("%d single downloads, %d batch requests for %d mails (want 0, at most 4, %d)", raw.Load(), batch.Load(), batched.Load(), n)
+			if raw.Load() != 0 || batch.Load() > 2 || batched.Load() != n {
+				t.Errorf("%d single downloads, %d batch requests for %d mails (want 0, at most 2, %d)", raw.Load(), batch.Load(), batched.Load(), n)
 			}
 		})
 	}
@@ -118,5 +129,39 @@ func TestNewMailBodiesPrefetched(t *testing.T) {
 	})
 	if raw.Load() != 0 || batch.Load() == 0 {
 		t.Errorf("%d single downloads, %d batch requests for 10 new mails", raw.Load(), batch.Load())
+	}
+}
+
+// bodyBatches keeps the order and starts a new batch at a folder change, at
+// bodyBatchMessages mails and before bodyBatchBytes would be exceeded.
+func TestBodyBatchesSplit(t *testing.T) {
+	var tasks []store.BodyTask
+	for i := range bodyBatchMessages + 5 {
+		tasks = append(tasks, store.BodyTask{FolderRemoteID: "INBOX", RemoteRef: fmt.Sprint(i), Size: 1000})
+	}
+	tasks = append(tasks,
+		store.BodyTask{FolderRemoteID: "Archiv", RemoteRef: "a", Size: bodyBatchBytes - 10},
+		store.BodyTask{FolderRemoteID: "Archiv", RemoteRef: "b", Size: 100},
+		store.BodyTask{FolderRemoteID: "INBOX", RemoteRef: "z", Size: 10},
+	)
+	got := bodyBatches(tasks)
+	var sizes []int
+	var order []string
+	for _, g := range got {
+		sizes = append(sizes, len(g))
+		for _, t := range g {
+			if t.FolderRemoteID != g[0].FolderRemoteID {
+				panic("mixed folders in a batch")
+			}
+			order = append(order, t.RemoteRef)
+		}
+	}
+	if fmt.Sprint(sizes) != fmt.Sprint([]int{bodyBatchMessages, 5, 1, 1, 1}) {
+		t.Fatalf("batch sizes %v", sizes)
+	}
+	for i, tk := range tasks {
+		if order[i] != tk.RemoteRef {
+			t.Fatalf("order changed at %d: %v", i, order)
+		}
 	}
 }

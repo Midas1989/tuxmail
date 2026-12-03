@@ -29,5 +29,11 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "overrides": {
+    "tar": "^8.1.1",
+    "minimatch": "^11.0.10",
+    "glob": "^14.0.7",
+    "cross-spawn": "^7.1.2"
   }
 }
