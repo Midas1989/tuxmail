@@ -20,6 +20,16 @@
       verzichte AUSDRÜCKLICH auf die Prüfung mit tuxmail_allow_unsigned_release: true (nur die Prüfsumme
       aus demselben Release gilt dann). Es wurde nichts installiert oder verändert.
 
+# Mit tuxmail_binary_src gilt die Version aus dem Dateinamen des Archivs, auch für die Prüfungen unten (vorher
+# verglich der Schutz vor dem Zurückstufen mit tuxmail_version aus dem Inventory und brach ab). install.yml prüft den
+# Dateinamen danach genau.
+- name: Version aus dem lokalen Archiv bestimmen
+  ansible.builtin.set_fact:
+    tuxmail_version: "{{ tuxmail_binary_src | basename | regex_replace('^tuxmail_(.+)_linux_[a-z0-9]+\\.(tar\\.gz|tgz)$', '\\1') }}"
+  when:
+    - tuxmail_binary_src | length > 0
+    - tuxmail_binary_src | basename is match('^tuxmail_.+_linux_[a-z0-9]+\\.(tar\\.gz|tgz)$')
+
 - name: Aktive Version vor der Installation ermitteln (Schutz vor ungewolltem Zurückstufen)
   ansible.builtin.stat:
     path: "{{ tuxmail_install_dir }}/current"
@@ -39,7 +49,8 @@
     quiet: true
     fail_msg: >-
       Auf dem Server läuft bereits TuxMail {{ tuxmail_active_version }} (z. B. per Update über die Oberfläche),
-      das Inventory verlangt die ältere Version {{ tuxmail_version }}. Setze tuxmail_version auf
+      {{ ('das Archiv ' ~ (tuxmail_binary_src | basename)) if (tuxmail_binary_src | length > 0) else 'das Inventory' }}
+      verlangt die ältere Version {{ tuxmail_version }}. Setze tuxmail_version auf
       {{ tuxmail_active_version }} oder neuer. Ein Zurückstufen nur bewusst mit tuxmail_allow_downgrade: true
       (die Datenbank einer neueren Version kann eine ältere womöglich nicht lesen; dann die Sicherung
       "pre-upgrade" einspielen). Es wurde nichts installiert oder verändert.
