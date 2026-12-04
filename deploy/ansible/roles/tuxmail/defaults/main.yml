@@ -41,6 +41,8 @@ tuxmail_allow_unsigned_release: false
 # Eine ältere tuxmail_version über eine neuere aktive (z. B. nach einem Update über die Oberfläche)
 # installieren. Standard: abbrechen.
 tuxmail_allow_downgrade: false
+# Ansible-Dateien eines älteren Releases für eine neuere Version verwenden (sonst Abbruch, tasks/install.yml).
+tuxmail_allow_old_role: false
 # Arbeitsverzeichnis der Prüfung (wird danach gelöscht).
 tuxmail_verify_dir: "{{ tuxmail_download_dir }}/verify-{{ tuxmail_version }}"
 # Alternative: lokale Datei auf dem Steuerrechner (Binary oder .tar.gz).

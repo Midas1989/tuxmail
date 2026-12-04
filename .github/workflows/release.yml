@@ -720,6 +720,11 @@ jobs:
       - name: Verify the files against the checksums of the build jobs
         run: build/partsums.sh verify dist partsums
 
+      # The playbook, systemd, nginx and Docker files of this version: the server
+      # package holds only the programs (build/package-deploy.sh).
+      - name: Deployment files (tuxmail_<version>_deploy.tar.gz)
+        run: build/package-deploy.sh "$TUXMAIL_VERSION"
+
       # Mandatory for releases (tags); a branch build only warns, so that a
       # transient download problem of the SBOM tool does not hide the packages.
       - name: SBOM (SPDX, Go modules and npm packages)

@@ -10,7 +10,7 @@
 | Linux portabel / portable | `TuxMail-<v>-linux-amd64-portable.tar.gz` |
 | **macOS** (Apple-Chip / Apple silicon; Intel: `amd64`) | `TuxMail-<v>-macos-arm64.dmg` → in „Programme“ ziehen / drag to Applications |
 | **Android** | `TuxMail-<v>-foss.apk` (Vorab-Builds / pre-release builds: `…-foss-debug.apk`) |
-| **Server** (Ansible, systemd) | `tuxmail_<v>_linux_amd64.tar.gz` · Docker: `ghcr.io/midas1989/tuxmail:<v>` |
+| **Server** (Ansible, systemd) | `tuxmail_<v>_linux_amd64.tar.gz` + Ansible-Dateien dieser Version / Ansible files of this version: `tuxmail_<v>_deploy.tar.gz` · Docker: `ghcr.io/midas1989/tuxmail:<v>` |
 | Kommandozeile Windows / Windows CLI | `tuxmail_<v>_windows_amd64.zip` |
 
 ARM: Dateien mit `arm64` (`.rpm`: `aarch64`) / use the `arm64` files.

@@ -522,6 +522,22 @@ ansible-playbook site.yml --ask-vault-pass
 
 ## 6. Update und Rollback
 
+**Die Ansible-Dateien gehören zur Version.** Jeder Release enthält neben dem Server-Paket
+`tuxmail_<version>_deploy.tar.gz` mit diesem `deploy/`-Verzeichnis (Playbook, Rolle, systemd, nginx, Docker). Wer das
+Playbook nicht aus einem aktuellen Checkout des Repositorys startet, nimmt für jede neue Version dieses Paket:
+entpacken, das eigene `inventory/` (`hosts.ini`, `group_vars/all.yml`) hineinkopieren und von dort starten
+(`group_vars/all.yml` liegt im Paket nur als `all.yml.example`, damit Entpacken über ein bestehendes Verzeichnis die
+eigenen Einstellungen nicht überschreibt). Ältere Ansible-Dateien richten nicht ein, was die Rolle seither gelernt hat
+(z. B. den Update-Knopf ab 1.3.0); ab 1.3.6 bricht die Rolle dann mit einem Hinweis ab (`tuxmail_allow_old_role: true`
+erzwingt es trotzdem).
+
+```bash
+tar -xzf tuxmail_1.3.6_deploy.tar.gz
+cp -R ansible-alt/inventory/. tuxmail_1.3.6_deploy/ansible/inventory/
+cd tuxmail_1.3.6_deploy/ansible
+ansible-playbook -i inventory/hosts.ini site.yml -e tuxmail_binary_src=/pfad/zu/tuxmail_1.3.6_linux_amd64.tar.gz
+```
+
 **Update:** Version ändern und Playbook erneut ausführen:
 
 ```bash

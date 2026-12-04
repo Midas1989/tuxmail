@@ -3978,7 +3978,7 @@
       "failed": "Das Update auf {version} ist fehlgeschlagen. Es wurde nichts umgestellt, der Server läuft unverändert weiter.",
       "rolledBack": "Version {version} ist nicht sauber gestartet. Der Server läuft wieder mit {from}.",
       "stalled": "Das Update meldet sich seit langem nicht mehr. Prüfe auf dem Server: systemctl status tuxmail-update.path und journalctl -u tuxmail-update.",
-      "setupMissing": "Auf diesem Server ist der Update-Dienst nicht eingerichtet, deshalb gibt es keinen Knopf „Jetzt aktualisieren“. Der Dienst kommt mit dem Ansible-Playbook ab Version 1.3.0; vermutlich wurde der Server mit einem älteren Stand des Playbooks oder von Hand aktualisiert. Einmal das Repository aktualisieren und das Playbook ausführen:",
+      "setupMissing": "Auf diesem Server ist der Update-Dienst nicht eingerichtet, deshalb gibt es keinen Knopf „Jetzt aktualisieren“. Er kommt mit den Ansible-Dateien ab Version 1.3.0; meist wurde ein neues Server-Paket mit einer älteren Kopie des Playbooks eingespielt. Die passenden Ansible-Dateien liegen jedem Release als tuxmail_<version>_deploy.tar.gz bei: entpacken, das eigene inventory/ hineinkopieren und von dort einmal ausführen:",
       "setupNotEnabled": "Der Update-Dienst ist installiert, aber abgeschaltet (update.self_update in config.yaml, tuxmail_self_update_enabled in Ansible). Zum Einschalten im Inventory tuxmail_self_update_enabled: true setzen und das Playbook ausführen:",
       "inventory": "Danach im Inventory tuxmail_version: {version} eintragen. Ab dann gibt es hier den Knopf „Jetzt aktualisieren“.",
       "manualContainer": "TuxMail läuft in einem Container. Hole das neue Image und starte den Container damit neu (z. B. docker compose up -d):"
