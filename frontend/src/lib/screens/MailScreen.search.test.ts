@@ -88,4 +88,28 @@ describe('mail search field', () => {
     flushSync();
     expect(field.value).toBe('rechnung');
   });
+
+  it('takes the focus back when it is lost right after new results without a touch', async () => {
+    vi.spyOn(app, 'setSearch').mockImplementation(async (q) => {
+      app.search = q;
+    });
+    vi.spyOn(app, 'reloadList').mockResolvedValue();
+    const root = render(MailScreen, {} as never);
+    const field = root.querySelector<HTMLInputElement>('input[data-search]')!;
+    field.focus();
+    field.value = 'M';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    app.messages = [...app.messages]; // the results replace the list
+    flushSync();
+    field.blur(); // focus lost by itself (Android)
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    expect(document.activeElement).toBe(field);
+
+    // A touch elsewhere moves the focus away for good.
+    window.dispatchEvent(new Event('pointerdown'));
+    field.blur();
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    expect(document.activeElement).not.toBe(field);
+  });
 });

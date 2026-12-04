@@ -70,6 +70,31 @@
     });
   });
 
+  // Android: when the first results replace the list, the field lost the focus (the keyboard closed)
+  // although nobody touched anything; reported on a phone, not reproducible in a desktop browser.
+  // A blur without a touch or click shortly before and right after the list changed is undone.
+  let lastPointer = 0;
+  let lastListChange = 0;
+  $effect(() => {
+    void app.messages;
+    void app.conversations;
+    void app.serverHits;
+    lastListChange = performance.now();
+  });
+  $effect(() => {
+    const onPointer = () => (lastPointer = performance.now());
+    window.addEventListener('pointerdown', onPointer, true);
+    return () => window.removeEventListener('pointerdown', onPointer, true);
+  });
+  function onSearchBlur(e: FocusEvent) {
+    const now = performance.now();
+    if (e.relatedTarget || !searchText || now - lastPointer < 600 || now - lastListChange > 1500) return;
+    requestAnimationFrame(() => {
+      const a = document.activeElement;
+      if (field && (!a || a === document.body) && field.isConnected) field.focus({ preventScroll: true });
+    });
+  }
+
   const hybrid = $derived(prefs.viewMode === 'hybrid');
   const hasSelection = $derived(hybrid ? app.selectedConversationId != null : app.selectedMessageId != null);
   const isDefault = $derived(app.folderDefaultView === prefs.viewMode);
@@ -115,6 +140,7 @@
           type="search"
           bind:this={field}
           oninput={onSearchInput}
+          onblur={onSearchBlur}
           enterkeyhint="search"
           onkeydown={(e) => {
             if (e.key === 'Escape') {
