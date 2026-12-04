@@ -529,7 +529,8 @@ entpacken, das eigene `inventory/` (`hosts.ini`, `group_vars/all.yml`) hineinkop
 (`group_vars/all.yml` liegt im Paket nur als `all.yml.example`, damit Entpacken über ein bestehendes Verzeichnis die
 eigenen Einstellungen nicht überschreibt). Ältere Ansible-Dateien richten nicht ein, was die Rolle seither gelernt hat
 (z. B. den Update-Knopf ab 1.3.0); ab 1.3.6 bricht die Rolle dann mit einem Hinweis ab (`tuxmail_allow_old_role: true`
-erzwingt es trotzdem).
+erzwingt es trotzdem). Bei einem Checkout des Repositorys gilt dessen `VERSION`: Er muss auf `main` stehen, sonst bringt
+`git pull` keine neuen Stände (`git status -sb` zeigt den Branch).
 
 ```bash
 tar -xzf tuxmail_1.3.6_deploy.tar.gz

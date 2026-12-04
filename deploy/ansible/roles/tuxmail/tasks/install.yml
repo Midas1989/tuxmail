@@ -28,13 +28,16 @@
     - tuxmail_binary_src | length > 0
     - tuxmail_binary_src is search('\\.(tar\\.gz|tgz)$')
 
-# Die Ansible-Dateien eines Releases (tuxmail_<v>_deploy.tar.gz) tragen ihre Version in ROLE_VERSION. Ältere
-# Ansible-Dateien als die eingespielte Version lassen still alles weg, was die Rolle seither einrichtet (so fehlte
-# der Update-Helfer von 1.3.0 bei Installationen mit einer älteren Kopie des Playbooks). Ein Checkout des Repositorys
-# hat keine ROLE_VERSION und wird nicht geprüft.
+# Die Ansible-Dateien eines Releases (tuxmail_<v>_deploy.tar.gz) tragen ihre Version in ROLE_VERSION, ein Checkout
+# des Repositorys in dessen VERSION. Ältere Ansible-Dateien als die eingespielte Version lassen still alles weg, was
+# die Rolle seither einrichtet (so fehlte der Update-Helfer von 1.3.0 bei einem Checkout, der auf einem alten Branch
+# stand und mit "git pull" nie neuer wurde).
 - name: Version dieser Ansible-Dateien lesen
   ansible.builtin.set_fact:
-    tuxmail_role_version: "{{ lookup('ansible.builtin.file', role_path ~ '/ROLE_VERSION', errors='ignore') | default('', true) | trim }}"
+    tuxmail_role_version: >-
+      {{ (lookup('ansible.builtin.file', role_path ~ '/ROLE_VERSION', errors='ignore')
+          or lookup('ansible.builtin.file', role_path ~ '/../../../../VERSION', errors='ignore')
+          or '') | trim }}
 
 - name: Ansible-Dateien passen zur eingespielten Version
   ansible.builtin.assert:
@@ -45,8 +48,10 @@
     fail_msg: >-
       Diese Ansible-Dateien gehören zu TuxMail {{ tuxmail_role_version }}, eingespielt werden soll {{ tuxmail_version }}.
       Ältere Ansible-Dateien richten nicht alles ein, was die neue Version braucht (z. B. den Update-Knopf).
-      Bitte tuxmail_{{ tuxmail_version }}_deploy.tar.gz aus dem Release verwenden: entpacken, das eigene inventory/
-      (hosts.ini, group_vars/all.yml) hineinkopieren, Playbook von dort starten. Bewusst trotzdem: -e tuxmail_allow_old_role=true
+      Aus einem Checkout des Repositorys: auf den Branch main wechseln und aktualisieren
+      (git switch main && git pull). Sonst tuxmail_{{ tuxmail_version }}_deploy.tar.gz aus dem Release verwenden:
+      entpacken, das eigene inventory/ (hosts.ini, group_vars/all.yml) hineinkopieren, Playbook von dort starten.
+      Bewusst trotzdem: -e tuxmail_allow_old_role=true
     quiet: true
 
 - name: Vorhandenes Binary dieser Version suchen
