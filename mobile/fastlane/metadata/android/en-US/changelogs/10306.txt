@@ -1,0 +1,1 @@
+Ansible files ship with every release; the update page points to them.

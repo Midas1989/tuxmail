@@ -1,0 +1,1 @@
+Ansible-Dateien liegen jedem Release bei; Update-Seite verweist darauf.
