@@ -16,6 +16,16 @@ const (
 	KindDevice = "device"
 )
 
+// ScopeRemember marks a web session signed in with "stay signed in on this
+// device": instead of the session lifetime and idle limit it ends after
+// auth.remember_lifetime without use (every use extends it), like the device
+// token of the native app. Scopes restrict device tokens only, so the marker
+// gives a web session no other rights.
+const ScopeRemember = "remember"
+
+// Remembered reports a web session with "stay signed in".
+func (x *Session) Remembered() bool { return x.Kind == KindWeb && x.HasScope(ScopeRemember) }
+
 // Login methods: how a session was created (NA-02).
 const (
 	MethodPassword   = "password"    // local password (plus second factor if enabled)
@@ -56,6 +66,9 @@ type Session struct {
 	tokenIssuedAt int64
 	// superseded: authenticated with an old token inside the rotation leeway.
 	superseded bool
+	// Renewed: Authenticate moved the expiry of a remembered session; the
+	// cookie is sent again with the new lifetime.
+	Renewed bool `json:"-"`
 }
 
 // ClientInfo describes the client creating a session.
@@ -65,6 +78,9 @@ type ClientInfo struct {
 	DeviceName string
 	PubKey     []byte // X25519 key of a device client (optional)
 	Scopes     string // device tokens: canonical scope list, "" = default (ParseDeviceScopes)
+	// Remember: web session with "stay signed in on this device" (ScopeRemember);
+	// ignored when auth.remember_lifetime is 0.
+	Remember bool
 }
 
 func truncate(s string, n int) string {
@@ -86,6 +102,9 @@ func (s *Service) createSession(ctx context.Context, userID int64, kind, method 
 		if scopes == "" {
 			scopes = DefaultDeviceScopes
 		}
+	}
+	if kind == KindWeb && ci.Remember && s.cfg.Auth.EffectiveRememberLifetime() > 0 {
+		life, scopes = s.cfg.Auth.EffectiveRememberLifetime(), ScopeRemember
 	}
 	res, err := s.db.ExecContext(ctx, `INSERT INTO sessions(token_hash, user_id, kind, device_name, ip, user_agent, mfa,
 		login_method, client_pubkey, created_at, expires_at, last_seen_at, scopes, token_issued_at, last_active_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -139,7 +158,13 @@ func isUserActivity(ctx context.Context) bool {
 
 // webSessionEnded applies the two limits of a web session to its stored times.
 // expires_at alone is not enough: rows from older versions carry a longer one.
-func (s *Service) webSessionEnded(now, created, lastActive, expires time.Time) bool {
+// A remembered session ends remember_lifetime after its last use instead (and
+// at once when the option was switched off).
+func (s *Service) webSessionEnded(now, created, lastActive, expires time.Time, remembered bool) bool {
+	if remembered {
+		life := s.cfg.Auth.EffectiveRememberLifetime()
+		return life <= 0 || !now.Before(expires) || !now.Before(lastActive.Add(life))
+	}
 	return !now.Before(expires) ||
 		!now.Before(created.Add(s.cfg.Auth.EffectiveSessionLifetime())) ||
 		!now.Before(lastActive.Add(s.cfg.Auth.EffectiveIdleTimeout()))
@@ -163,7 +188,7 @@ func (s *Service) Authenticate(ctx context.Context, token, ip string) (*Session,
 	now := s.now()
 	ended := !now.Before(sess.ExpiresAt)
 	if sess.Kind == KindWeb {
-		ended = s.webSessionEnded(now, sess.CreatedAt, sess.LastActiveAt, sess.ExpiresAt)
+		ended = s.webSessionEnded(now, sess.CreatedAt, sess.LastActiveAt, sess.ExpiresAt, sess.Remembered())
 	}
 	if ended {
 		_, _ = s.db.ExecContext(ctx, `DELETE FROM sessions WHERE id = ?`, sess.ID)
@@ -194,6 +219,16 @@ func (s *Service) Authenticate(ctx context.Context, token, ip string) (*Session,
 		_, _ = s.db.ExecContext(ctx, `UPDATE sessions SET last_active_at = ? WHERE id = ?`, now.Unix(), sess.ID)
 		sess.LastActiveAt = now
 	}
+	// A remembered session lasts remember_lifetime from its last use by a
+	// person (not from a tab left open): the expiry moves along (at most once a
+	// day); Renewed tells the server to send the cookie again with the new lifetime.
+	if sess.Remembered() && isUserActivity(ctx) {
+		life := s.cfg.Auth.EffectiveRememberLifetime()
+		if next := now.Add(life); next.Sub(sess.ExpiresAt) >= 24*time.Hour {
+			_, _ = s.db.ExecContext(ctx, `UPDATE sessions SET expires_at = ?, last_active_at = ? WHERE id = ?`, next.Unix(), now.Unix(), sess.ID)
+			sess.ExpiresAt, sess.LastActiveAt, sess.Renewed = next, now, true
+		}
+	}
 	return sess, u, nil
 }
 
@@ -207,8 +242,9 @@ func (s *Service) CheckSession(ctx context.Context, userID, sessionID int64) err
 	var kind string
 	var created, lastActive, exp int64
 	var disabled bool
-	err := s.db.QueryRowContext(ctx, `SELECT s.kind, s.created_at, s.last_active_at, s.expires_at, u.disabled FROM sessions s JOIN users u ON u.id = s.user_id
-		WHERE s.id = ? AND s.user_id = ?`, sessionID, userID).Scan(&kind, &created, &lastActive, &exp, &disabled)
+	var scopes string
+	err := s.db.QueryRowContext(ctx, `SELECT s.kind, s.created_at, s.last_active_at, s.expires_at, u.disabled, s.scopes FROM sessions s JOIN users u ON u.id = s.user_id
+		WHERE s.id = ? AND s.user_id = ?`, sessionID, userID).Scan(&kind, &created, &lastActive, &exp, &disabled, &scopes)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}
@@ -219,7 +255,7 @@ func (s *Service) CheckSession(ctx context.Context, userID, sessionID int64) err
 	if !now.Before(time.Unix(exp, 0)) {
 		return ErrNotFound
 	}
-	if kind == KindWeb && s.webSessionEnded(now, time.Unix(created, 0), time.Unix(lastActive, 0), time.Unix(exp, 0)) {
+	if kind == KindWeb && s.webSessionEnded(now, time.Unix(created, 0), time.Unix(lastActive, 0), time.Unix(exp, 0), scopes == ScopeRemember) {
 		return ErrNotFound
 	}
 	if disabled {
@@ -232,7 +268,9 @@ func (s *Service) CheckSession(ctx context.Context, userID, sessionID int64) err
 func (s *Service) ListSessions(ctx context.Context, userID int64) ([]*Session, error) {
 	now := s.now()
 	rows, err := s.db.QueryContext(ctx, `SELECT `+sessionCols+` FROM sessions WHERE user_id = ? AND expires_at > ?
-		AND (kind <> 'web' OR (created_at > ? AND last_active_at > ?)) ORDER BY last_seen_at DESC`, userID, now.Unix(),
+		AND (kind <> 'web' OR (scopes = ? AND last_active_at > ?) OR (scopes <> ? AND created_at > ? AND last_active_at > ?))
+		ORDER BY last_seen_at DESC`, userID, now.Unix(),
+		ScopeRemember, now.Add(-s.cfg.Auth.EffectiveRememberLifetime()).Unix(), ScopeRemember,
 		now.Add(-s.cfg.Auth.EffectiveSessionLifetime()).Unix(), now.Add(-s.cfg.Auth.EffectiveIdleTimeout()).Unix())
 	if err != nil {
 		return nil, err
@@ -298,7 +336,12 @@ func (s *Service) Cleanup(ctx context.Context) error {
 		}
 	}
 	// Web sessions past a limit whose expires_at is still ahead.
-	_, err := s.db.ExecContext(ctx, `DELETE FROM sessions WHERE kind = 'web' AND (created_at <= ? OR last_active_at <= ?)`,
-		now-int64(s.cfg.Auth.EffectiveSessionLifetime()/time.Second), now-int64(s.cfg.Auth.EffectiveIdleTimeout()/time.Second))
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM sessions WHERE kind = 'web' AND scopes <> ? AND (created_at <= ? OR last_active_at <= ?)`,
+		ScopeRemember, now-int64(s.cfg.Auth.EffectiveSessionLifetime()/time.Second), now-int64(s.cfg.Auth.EffectiveIdleTimeout()/time.Second)); err != nil {
+		return err
+	}
+	// Remembered web sessions unused for remember_lifetime (all of them when the option is off).
+	_, err := s.db.ExecContext(ctx, `DELETE FROM sessions WHERE kind = 'web' AND scopes = ? AND last_active_at <= ?`,
+		ScopeRemember, now-int64(s.cfg.Auth.EffectiveRememberLifetime()/time.Second))
 	return err
 }

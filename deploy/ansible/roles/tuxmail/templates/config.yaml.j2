@@ -35,6 +35,7 @@ trusted_proxies:
 auth:
   session_lifetime: {{ tuxmail_auth_session_lifetime | to_json }}
   session_idle_timeout: {{ tuxmail_auth_session_idle_timeout | to_json }}
+  remember_lifetime: {{ tuxmail_auth_remember_lifetime | to_json }}
   password_min_length: {{ tuxmail_auth_password_min_length | int }}
   # disabled | invite
   registration: {{ tuxmail_auth_registration | to_json }}

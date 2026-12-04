@@ -90,8 +90,13 @@ type Auth struct {
 	// SessionLifetime is the absolute limit of a web session after login and
 	// SessionIdleTimeout the limit without a request. Both can only be shortened
 	// below MaxSessionLifetime / MaxSessionIdle (Effective*).
-	SessionLifetime       Duration `yaml:"session_lifetime"`
-	SessionIdleTimeout    Duration `yaml:"session_idle_timeout"`
+	SessionLifetime    Duration `yaml:"session_lifetime"`
+	SessionIdleTimeout Duration `yaml:"session_idle_timeout"`
+	// RememberLifetime is how long a web session with "stay signed in on this
+	// device" lasts without use (installed web app on a phone, like the
+	// device token of the native app); every use extends it. At most
+	// MaxRememberLifetime, 0 switches the option off.
+	RememberLifetime      Duration `yaml:"remember_lifetime"`
 	PasswordMinLength     int      `yaml:"password_min_length"`
 	Registration          string   `yaml:"registration"` // disabled | invite
 	TOTPRequiredForAdmins bool     `yaml:"totp_required_for_admins"`
@@ -127,7 +132,16 @@ type Limits struct {
 const (
 	MaxSessionLifetime = 12 * time.Hour
 	MaxSessionIdle     = 2 * time.Hour
+	// MaxRememberLifetime equals the device token lifetime of the native app
+	// (docs/security/BASIS-ABWEICHUNGEN.md, "angemeldet bleiben").
+	MaxRememberLifetime = 90 * 24 * time.Hour
 )
+
+// EffectiveRememberLifetime is the configured "stay signed in" lifetime, at most
+// MaxRememberLifetime; 0 when the option is off.
+func (a Auth) EffectiveRememberLifetime() time.Duration {
+	return max(0, min(a.RememberLifetime.D(), MaxRememberLifetime))
+}
 
 // EffectiveSessionLifetime is the configured lifetime, at most MaxSessionLifetime.
 func (a Auth) EffectiveSessionLifetime() time.Duration {
@@ -151,6 +165,7 @@ func Default() Config {
 		Auth: Auth{
 			SessionLifetime:    Duration(MaxSessionLifetime),
 			SessionIdleTimeout: Duration(MaxSessionIdle),
+			RememberLifetime:   Duration(MaxRememberLifetime),
 			PasswordMinLength:  12,
 			// Schutzklasse hoch; switching it off is a decision of the installation.
 			TOTPRequiredForAdmins: true,

@@ -188,6 +188,7 @@
               {title(s)}
               {#if s.current}<span class="badge">{t('security.sessions.thisDevice')}</span>{/if}
               {#if s.kind === 'device'}<span class="badge badge-muted">{t('security.sessions.app')}</span>{/if}
+              {#if s.kind === 'web' && s.scopes?.includes('remember')}<span class="badge badge-muted" title={t('security.sessions.rememberedHint')}>{t('security.sessions.remembered')}</span>{/if}
             </div>
             <div class="meta">
               {t('security.sessions.lastActive', { when: s.current ? t('security.sessions.now') : fmt().relative(s.lastSeenAt) })}

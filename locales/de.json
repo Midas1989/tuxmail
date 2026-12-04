@@ -4463,7 +4463,9 @@
       "noOthers": "Es gibt keine anderen Sitzungen.",
       "revoked": "Sitzung beendet.",
       "othersRevoked": "Alle anderen Sitzungen wurden abgemeldet.",
-      "empty": "Keine Sitzungen gefunden."
+      "empty": "Keine Sitzungen gefunden.",
+      "remembered": "Angemeldet bleiben",
+      "rememberedHint": "Bleibt angemeldet, bis das Gerät 90 Tage nicht benutzt wurde oder du die Sitzung hier beendest."
     },
     "mfaDialog": {
       "title": "Zwei-Faktor-Authentifizierung einrichten",

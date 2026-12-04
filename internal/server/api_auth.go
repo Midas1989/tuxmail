@@ -24,7 +24,8 @@ func (s *Server) handleAuthConfig(w http.ResponseWriter, r *http.Request) {
 		"oidcEnabled":       s.cfg.Auth.OIDC.Enabled,
 		"passwordMinLength": s.cfg.Auth.PasswordMinLength,
 		"passkeysEnabled":   s.auth.PasskeysEnabled(),
-		"passkeyAppLogin":   s.auth.PasskeyAppLogin(), // apps may sign in with a passkey directly (assetlinks.json)
+		"passkeyAppLogin":   s.auth.PasskeyAppLogin(),                                       // apps may sign in with a passkey directly (assetlinks.json)
+		"rememberDays":      int(s.cfg.Auth.EffectiveRememberLifetime() / (24 * time.Hour)), // "stay signed in" (0 = off)
 		"maxUploadMB":       s.cfg.Limits.MaxUploadMB,
 		"clientBuild":       s.clientBuild(), // hash of the web client, not the version
 	}
@@ -41,9 +42,21 @@ func (s *Server) handleCSRF(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) startSession(w http.ResponseWriter, res *auth.LoginResult) {
-	s.setCookie(w, sessionCookie, res.Token, s.cfg.Auth.EffectiveSessionLifetime(), true, http.SameSiteLaxMode)
-	// The CSRF token of the new session (prevents fixation of a known token).
-	s.setCookie(w, csrfCookie, csrfTokenFor(res.Token), 0, false, http.SameSiteStrictMode)
+	s.setSessionCookies(w, res.Token, res.Session)
+}
+
+// setSessionCookies sends the session cookie and the CSRF token of the session
+// (prevents fixation of a known token). A normal web session's cookie ends with
+// the browser and at the session lifetime; a remembered one ("stay signed in")
+// lasts remember_lifetime, so the installed web app survives being closed.
+func (s *Server) setSessionCookies(w http.ResponseWriter, token string, sess *auth.Session) {
+	life, csrfLife := s.cfg.Auth.EffectiveSessionLifetime(), time.Duration(0)
+	if sess != nil && sess.Remembered() {
+		life = s.cfg.Auth.EffectiveRememberLifetime()
+		csrfLife = life
+	}
+	s.setCookie(w, sessionCookie, token, life, true, http.SameSiteLaxMode)
+	s.setCookie(w, csrfCookie, csrfTokenFor(token), csrfLife, false, http.SameSiteStrictMode)
 }
 
 type loginReq struct {
@@ -51,6 +64,15 @@ type loginReq struct {
 	Password     string `json:"password"`
 	TOTPCode     string `json:"totpCode"`
 	RecoveryCode string `json:"recoveryCode"`
+	// Remember: "stay signed in on this device" (auth.remember_lifetime).
+	Remember bool `json:"remember"`
+}
+
+// clientInfoRemember is clientInfoFor with the "stay signed in" choice.
+func (s *Server) clientInfoRemember(r *http.Request, remember bool) auth.ClientInfo {
+	ci := s.clientInfoFor(r, "")
+	ci.Remember = remember
+	return ci
 }
 
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -60,7 +82,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := s.auth.Login(r.Context(), auth.LoginRequest{
 		Login: req.Username, Password: req.Password, TOTPCode: req.TOTPCode, RecoveryCode: req.RecoveryCode,
-		Kind: auth.KindWeb, Client: s.clientInfoFor(r, ""),
+		Kind: auth.KindWeb, Client: s.clientInfoRemember(r, req.Remember),
 	})
 	if err != nil {
 		s.writeAuthError(w, err)
@@ -83,11 +105,12 @@ func (s *Server) handleLoginTOTP(w http.ResponseWriter, r *http.Request) {
 		Challenge    string `json:"challenge"`
 		Code         string `json:"code"`
 		RecoveryCode string `json:"recoveryCode"`
+		Remember     bool   `json:"remember"`
 	}
 	if !readJSON(w, r, &req) || !s.limitLogin(w, r, "mfa") {
 		return
 	}
-	res, err := s.auth.CompleteMFA(r.Context(), req.Challenge, req.Code, req.RecoveryCode, auth.KindWeb, s.clientInfoFor(r, ""))
+	res, err := s.auth.CompleteMFA(r.Context(), req.Challenge, req.Code, req.RecoveryCode, auth.KindWeb, s.clientInfoRemember(r, req.Remember))
 	if err != nil {
 		s.writeAuthError(w, err)
 		return
@@ -312,8 +335,7 @@ func (s *Server) rotateAfterStepUp(w http.ResponseWriter, r *http.Request, a *au
 		return
 	}
 	a.Token = next
-	s.setCookie(w, sessionCookie, next, s.cfg.Auth.EffectiveSessionLifetime(), true, http.SameSiteLaxMode)
-	s.setCookie(w, csrfCookie, csrfTokenFor(next), 0, false, http.SameSiteStrictMode)
+	s.setSessionCookies(w, next, a.Session)
 }
 
 type reauthReq struct {

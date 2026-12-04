@@ -31,6 +31,7 @@ input{width:100%;box-sizing:border-box;padding:.6rem;border:1px solid #9995;bord
 button{margin-top:1.25rem;width:100%;padding:.7rem;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:1rem;cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}button.secondary{background:#6b7280}.err{color:#dc2626;min-height:1.2em;margin-top:.75rem}.hidden{display:none}
 code{font-size:1.4rem;letter-spacing:.15em}
+.remember{display:flex;align-items:center;gap:.5rem;margin-top:1rem}.remember input{width:auto;margin:0}
 pre{white-space:pre-wrap;word-break:break-all;background:#9992;padding:.75rem;border-radius:8px;font-size:1rem;margin:0 0 .5rem}.note{font-size:.85rem;opacity:.8}
 </style></head><body><main>{{.Body}}</main><script{{if .ScriptNonce}} nonce="{{.ScriptNonce}}"{{end}} src="{{.Script}}"></script></body></html>`))
 
@@ -49,6 +50,7 @@ const loginBody = `<h1>TuxMail</h1>
 <form id="login"><label for="u">Username or e-mail</label><input id="u" name="username" autocomplete="username" required autofocus>
 <label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
 <div id="totp" class="hidden"><label for="t">Two-factor code</label><input id="t" name="totp" inputmode="numeric" autocomplete="one-time-code"></div>
+<label class="remember hidden" id="rememberRow"><input id="r" name="remember" type="checkbox"> <span id="rememberText">Stay signed in on this device</span></label>
 <button type="submit" id="submit">Log in</button>
 <button type="button" id="passkey" class="secondary hidden">Sign in with a passkey</button><div class="err" id="err" role="alert"></div></form>
 <p id="ioshint" class="note hidden"></p>`
@@ -79,14 +81,21 @@ function next(){const n=new URLSearchParams(location.search).get('next');if(!n||
 try{const u=new URL(n,location.origin);if(u.origin===location.origin)return u.pathname+u.search+u.hash}catch(e){}return '/'}
 f.addEventListener('submit',async(e)=>{e.preventDefault();err.textContent='';
 const u=f.username.value,p=f.password.value,t=f.totp.value.trim();
-const res=challenge?await post('/api/auth/login/totp',{challenge,code:t}):await post('/api/auth/login',{username:u,password:p});
+const remember=!!(f.remember&&f.remember.checked);
+const res=challenge?await post('/api/auth/login/totp',{challenge,code:t,remember}):await post('/api/auth/login',{username:u,password:p,remember});
 if(res.status!==200){err.textContent=msg(res.body);return}
 if(res.body.status==='mfa_required'){challenge=res.body.challenge;document.getElementById('totp').classList.remove('hidden');f.totp.focus();return}
 location.href=next()});
 const pkBtn=document.getElementById('passkey');
-if(pkBtn){fetch('/api/auth/config',{credentials:'same-origin'}).then((r)=>r.json()).then((c)=>{if(pkShowButton(window,c))pkBtn.classList.remove('hidden')}).catch(()=>{});
-pkBtn.addEventListener('click',async()=>{err.textContent='';pkBtn.disabled=true;
-try{await pkSignIn(post,navigator);location.href=next()}catch(e){err.textContent=pkErrorMessage(e)}finally{pkBtn.disabled=false}})}`
+// "Stay signed in on this device": offered when the server allows it, ticked in the installed app
+// (closing it should not sign out, like the native app); a shared browser keeps the short session.
+const rmRow=document.getElementById('rememberRow');
+if((navigator.language||'').toLowerCase().indexOf('de')===0)document.getElementById('rememberText').textContent='Auf diesem Gerät angemeldet bleiben';
+fetch('/api/auth/config',{credentials:'same-origin'}).then((r)=>r.json()).then((c)=>{
+if(c.rememberDays>0&&rmRow){rmRow.classList.remove('hidden');f.remember.checked=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
+if(pkBtn&&pkShowButton(window,c))pkBtn.classList.remove('hidden')}).catch(()=>{});
+if(pkBtn){pkBtn.addEventListener('click',async()=>{err.textContent='';pkBtn.disabled=true;
+try{await pkSignIn(post,navigator,{remember:!!(f.remember&&f.remember.checked)});location.href=next()}catch(e){err.textContent=pkErrorMessage(e)}finally{pkBtn.disabled=false}})}`
 
 const deviceBody = `<h1 data-k="title">Connect a device</h1>
 <div id="step1"><form id="code"><label for="c" data-k="codeLabel">Code shown on the device</label><input id="c" name="code" autocomplete="off" required autofocus>

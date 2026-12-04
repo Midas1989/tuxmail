@@ -176,6 +176,7 @@ func (s *Server) handlePasskeyLoginFinish(w http.ResponseWriter, r *http.Request
 	var req struct {
 		ChallengeID string          `json:"challengeId"`
 		Credential  json.RawMessage `json:"credential"`
+		Remember    bool            `json:"remember"`
 	}
 	if !readJSON(w, r, &req) {
 		return
@@ -187,7 +188,7 @@ func (s *Server) handlePasskeyLoginFinish(w http.ResponseWriter, r *http.Request
 	if !s.limitLogin(w, r, "passkey") {
 		return
 	}
-	res, err := s.auth.FinishPasskeyLogin(r.Context(), req.ChallengeID, req.Credential, auth.KindWeb, s.clientInfoFor(r, ""))
+	res, err := s.auth.FinishPasskeyLogin(r.Context(), req.ChallengeID, req.Credential, auth.KindWeb, s.clientInfoRemember(r, req.Remember))
 	if err != nil {
 		s.writePasskeyLoginError(w, err)
 		return

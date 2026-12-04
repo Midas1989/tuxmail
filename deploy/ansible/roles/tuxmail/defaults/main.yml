@@ -78,6 +78,9 @@ tuxmail_trusted_proxies: >-
 # Web-Sitzungen: höchstens 12 h ab Anmeldung und 2 h ohne Anfrage; nur kürzer einstellbar.
 tuxmail_auth_session_lifetime: "12h"
 tuxmail_auth_session_idle_timeout: "2h"
+# „Auf diesem Gerät angemeldet bleiben“: Sitzung endet erst so lange nach der letzten Benutzung (höchstens 2160h = 90 Tage);
+# "0s" schaltet die Möglichkeit ab.
+tuxmail_auth_remember_lifetime: "2160h"
 tuxmail_auth_password_min_length: 12
 tuxmail_auth_registration: "disabled" # disabled | invite
 tuxmail_auth_totp_required_for_admins: true

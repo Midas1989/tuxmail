@@ -53,6 +53,8 @@ export interface AuthSession {
   createdAt: string;
   expiresAt: string;
   lastSeenAt: string;
+  /** Device tokens: their rights; web sessions: ["remember"] for "stay signed in on this device". */
+  scopes?: string[];
   /** This browser's own session. */
   current?: boolean;
 }

@@ -526,6 +526,10 @@ func (s *Server) withAuth(check func(http.ResponseWriter, *authInfo) bool, h han
 			writeError(w, http.StatusUnauthorized, "unauthenticated", "login required")
 			return
 		}
+		// A remembered session whose expiry moved on gets its cookie again.
+		if !a.Bearer && a.Session.Renewed {
+			s.setSessionCookies(w, a.Token, a.Session)
+		}
 		if check != nil && !check(w, a) {
 			return
 		}

@@ -77,12 +77,12 @@ function pkErrorMessage(err) {
 // begin -> browser dialog -> finish. post(path, body) is the helper of the
 // login page: {status, body}. Resolves with the finish response body or throws
 // an Error (with .status for HTTP failures).
-async function pkSignIn(post, nav) {
+async function pkSignIn(post, nav, extra) {
   const b = await post('/api/auth/passkeys/login/begin', {});
   if (b.status !== 200) throw Object.assign(new Error(msg(b.body)), { status: b.status });
   const cred = await nav.credentials.get({ publicKey: pkRequestOptions(b.body.publicKey) });
   if (!cred) throw Object.assign(new Error('cancelled'), { name: 'NotAllowedError' });
-  const f = await post('/api/auth/passkeys/login/finish', { challengeId: b.body.challengeId, credential: pkAssertionJSON(cred) });
+  const f = await post('/api/auth/passkeys/login/finish', Object.assign({ challengeId: b.body.challengeId, credential: pkAssertionJSON(cred) }, extra || {}));
   if (f.status !== 200) throw Object.assign(new Error(msg(f.body)), { status: f.status });
   return f.body;
 }

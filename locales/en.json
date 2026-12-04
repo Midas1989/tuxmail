@@ -4464,7 +4464,9 @@
       "noOthers": "There are no other sessions.",
       "revoked": "Session ended.",
       "othersRevoked": "All other sessions were signed out.",
-      "empty": "No sessions found."
+      "empty": "No sessions found.",
+      "remembered": "Stays signed in",
+      "rememberedHint": "Stays signed in until the device is not used for 90 days or you end the session here."
     },
     "mfaDialog": {
       "title": "Set up two-factor authentication",

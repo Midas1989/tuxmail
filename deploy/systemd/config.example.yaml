@@ -33,6 +33,10 @@ auth:
   # Web-Sitzungen: höchstens 12 h ab Anmeldung und 2 h ohne Anfrage. Nur kürzer einstellbar.
   session_lifetime: "12h"
   session_idle_timeout: "2h"
+  # „Auf diesem Gerät angemeldet bleiben“ (Anmeldeseite, in der installierten Web-App vorausgewählt): Die Sitzung
+  # endet erst so lange nach der letzten Benutzung, wie die Geräte-Token der Android-App (höchstens 90 Tage).
+  # "0s" schaltet die Möglichkeit ab. docs/security/BASIS-ABWEICHUNGEN.md, Nr. 21.
+  remember_lifetime: "2160h"
   password_min_length: 12
   # disabled | invite
   registration: "disabled"
