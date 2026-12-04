@@ -1,0 +1,1 @@
+Stay signed in on this device, the search field keeps the focus.
