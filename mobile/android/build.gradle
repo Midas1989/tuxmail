@@ -4,7 +4,7 @@
 
 buildscript {
     // Same Kotlin version as the official Capacitor plugins (camera/filesystem).
-    ext.kotlin_version = '2.4.21'
+    ext.kotlin_version = '2.5.0'
     repositories {
         google()
         mavenCentral()
