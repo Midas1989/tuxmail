@@ -19,7 +19,7 @@
     "@capacitor/filesystem": "8.1.5",
     "@capacitor/haptics": "8.0.2",
     "@capacitor/keyboard": "8.0.6",
-    "@capacitor/preferences": "8.0.1",
+    "@capacitor/preferences": "9.0.2",
     "@capacitor/share": "8.0.3",
     "@capacitor/splash-screen": "8.0.2"
   },
