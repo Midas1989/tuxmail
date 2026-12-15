@@ -24,7 +24,7 @@
     "@capacitor/splash-screen": "8.0.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.2",
+    "@capacitor/cli": "9.2.0",
     "typescript": "5.9.3"
   },
   "engines": {
