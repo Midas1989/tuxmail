@@ -533,10 +533,10 @@ erzwingt es trotzdem). Bei einem Checkout des Repositorys gilt dessen `VERSION`:
 `git pull` keine neuen Stände (`git status -sb` zeigt den Branch).
 
 ```bash
-tar -xzf tuxmail_1.3.6_deploy.tar.gz
-cp -R ansible-alt/inventory/. tuxmail_1.3.6_deploy/ansible/inventory/
-cd tuxmail_1.3.6_deploy/ansible
-ansible-playbook -i inventory/hosts.ini site.yml -e tuxmail_binary_src=/pfad/zu/tuxmail_1.3.6_linux_amd64.tar.gz
+tar -xzf tuxmail_1.3.7_deploy.tar.gz
+cp -R ansible-alt/inventory/. tuxmail_1.3.7_deploy/ansible/inventory/
+cd tuxmail_1.3.7_deploy/ansible
+ansible-playbook -i inventory/hosts.ini site.yml -e tuxmail_binary_src=/pfad/zu/tuxmail_1.3.7_linux_amd64.tar.gz
 ```
 
 **Update:** Version ändern und Playbook erneut ausführen:

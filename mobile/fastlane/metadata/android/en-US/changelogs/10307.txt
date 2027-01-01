@@ -1,0 +1,1 @@
+Folder pane, mail list and info pane can be resized on wide screens.
