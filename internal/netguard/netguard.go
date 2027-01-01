@@ -21,7 +21,10 @@
 //
 // Without a policy (desktop mode, the default) nothing is restricted.
 // Endpoints configured by the administrator (OIDC issuer, Gotenberg) use
-// TrustedClient or Trusted and are not restricted.
+// TrustedClient and are not restricted. It has its own connections: a check
+// while dialing says nothing about a request that reuses an open connection,
+// so unchecked connections must never get into the pool of the default
+// transport.
 package netguard
 
 import (
@@ -220,8 +223,16 @@ func IsPublic(a netip.Addr) bool { return classify(a) == classPublic }
 var current atomic.Pointer[Policy]
 
 // SetPolicy installs (or with nil removes) the process-wide policy. The
-// server calls it once at startup.
-func SetPolicy(p *Policy) { current.Store(p) }
+// server calls it once at startup, before the first user-configured request.
+// Idle connections of the default transport were checked against the previous
+// policy (or not at all) and are closed. Connections in use at that moment are
+// not, and clones of the default transport have to be made after the call.
+func SetPolicy(p *Policy) {
+	current.Store(p)
+	if t, ok := http.DefaultTransport.(*http.Transport); ok {
+		t.CloseIdleConnections()
+	}
+}
 
 // Current returns the installed policy (nil: unrestricted).
 func Current() *Policy { return current.Load() }
@@ -281,14 +292,6 @@ func DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
 	return Dialer(&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}).DialContext(ctx, network, addr)
 }
 
-type trustedKey struct{}
-
-// Trusted marks ctx for connections to administrator-configured endpoints;
-// http.DefaultTransport skips the policy for requests with this context.
-func Trusted(ctx context.Context) context.Context { return context.WithValue(ctx, trustedKey{}, true) }
-
-func isTrusted(ctx context.Context) bool { v, _ := ctx.Value(trustedKey{}).(bool); return v }
-
 var (
 	plainDialer   = &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}
 	guardedDialer = Dialer(&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second})
@@ -331,7 +334,7 @@ func dialDefault(ctx context.Context, network, addr string) (net.Conn, error) {
 	// A destination equal to the proxy address is refused by proxyDefault
 	// for direct connections, so this only skips the check for dials the
 	// transport opens to the proxy itself.
-	if isTrusted(ctx) || proxyAddrs[strings.ToLower(addr)] {
+	if proxyAddrs[strings.ToLower(addr)] {
 		return plainDialer.DialContext(ctx, network, addr)
 	}
 	return guardedDialer.DialContext(ctx, network, addr)
@@ -350,13 +353,13 @@ func proxyDefault(req *http.Request) (*url.URL, error) {
 		// Direct connection: dialDefault does not check dials to the proxy
 		// address, so a user URL pointing at the proxy (e.g. matched by
 		// NO_PROXY) must not be dialed directly.
-		if current.Load() != nil && !isTrusted(req.Context()) &&
+		if current.Load() != nil &&
 			proxyAddrs[strings.ToLower(net.JoinHostPort(req.URL.Hostname(), strconv.Itoa(int(portOf(req.URL)))))] {
 			return nil, fmt.Errorf("%w: %s (proxy address)", ErrBlocked, req.URL.Host)
 		}
 		return nil, nil
 	}
-	if p := current.Load(); p != nil && !isTrusted(req.Context()) {
+	if current.Load() != nil {
 		if err := CheckHost(req.Context(), req.URL.Hostname(), portOf(req.URL)); err != nil {
 			return nil, err
 		}
@@ -402,7 +405,8 @@ func CheckHostPolicy(ctx context.Context, p *Policy, host string, port uint16) e
 }
 
 // TrustedClient returns a client for administrator-configured endpoints
-// that is not subject to the policy.
+// that is not subject to the policy. Its connections are not shared with
+// other clients.
 func TrustedClient(timeout time.Duration) *http.Client {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.DialContext = plainDialer.DialContext

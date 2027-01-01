@@ -98,7 +98,7 @@ func (a *App) renderArchivePDF(ctx context.Context, raw []byte, req PDFRenderReq
 				var out []byte
 				var err error
 				if gotenberg != "" {
-					out, err = pdf.GotenbergToPDF(ctx, a.opts.HTTPClient, gotenberg, html)
+					out, err = pdf.GotenbergToPDF(ctx, gotenberg, html)
 				} else if out, err = pdf.HTMLToPDF(ctx, browser, html); err == nil {
 					a.chromiumBroken.Store(false)
 				} else {

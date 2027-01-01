@@ -4,11 +4,14 @@ package pdf
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/Midas1989/Mailclient/internal/netguard"
 )
 
 func TestGotenberg(t *testing.T) {
@@ -31,11 +34,26 @@ func TestGotenberg(t *testing.T) {
 	}))
 	defer srv.Close()
 	t.Setenv("TUXMAIL_GOTENBERG_URL", srv.URL+"/")
-	out, err := GotenbergToPDF(context.Background(), srv.Client(), GotenbergURL(), []byte("<p>Hallo</p>"))
+	out, err := GotenbergToPDF(context.Background(), GotenbergURL(), []byte("<p>Hallo</p>"))
 	if err != nil || !strings.HasPrefix(string(out), "%PDF") {
 		t.Fatalf("%v", err)
 	}
-	if _, err := GotenbergToPDF(context.Background(), srv.Client(), srv.URL+"/nope", []byte("x")); err == nil {
+	if _, err := GotenbergToPDF(context.Background(), srv.URL+"/nope", []byte("x")); err == nil {
 		t.Fatal("expected error")
+	}
+}
+
+// In server mode Gotenberg on localhost is reachable for TuxMail itself, but
+// its open connection must not serve requests to user-configured URLs.
+func TestGotenbergConnectionNotShared(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write(simplePDF()) }))
+	defer srv.Close()
+	netguard.SetPolicy(&netguard.Policy{})
+	t.Cleanup(func() { netguard.SetPolicy(nil) })
+	if _, err := GotenbergToPDF(context.Background(), srv.URL, []byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := http.Get(srv.URL); !errors.Is(err, netguard.ErrBlocked) {
+		t.Fatalf("user URL reached Gotenberg: %v", err)
 	}
 }
