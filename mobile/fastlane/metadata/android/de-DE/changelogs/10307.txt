@@ -1,0 +1,1 @@
+Ordnerleiste, Mailliste und Info-Leiste lassen sich auf breiten Bildschirmen in der Breite ziehen.
