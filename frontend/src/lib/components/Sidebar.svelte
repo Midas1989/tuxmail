@@ -464,7 +464,7 @@
   .sidebar {
     display: flex;
     flex-direction: column;
-    width: 264px;
+    width: var(--tm-sidebar-w, 264px); /* dragged width: MailScreen */
     flex: none;
     background: var(--tm-sidebar);
     border-right: 1px solid var(--tm-line);

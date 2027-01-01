@@ -36,6 +36,11 @@ the GPL (igerman98 licence terms); TuxMail does not modify it.
 | `github.com/atotto/clipboard` | BSD-3-Clause |
 | `github.com/mattn/go-localereader` v0.0.1 (Windows builds only) | MIT, stated only in its `README.md` ("## License: MIT"); the module has no LICENSE file |
 
+## WebView2 binding (`third_party/go-webview2`, Windows window)
+
+Modified copy of `github.com/wailsapp/go-webview2` v1.0.23, MIT, (c) 2020 John Chadwick, some portions (c) 2017 Serge
+Zaitsev (`third_party/go-webview2/LICENSE`). The changes are listed in `third_party/go-webview2/TUXMAIL.md`.
+
 ## Fonts (`golang.org/x/image/font/gofont`)
 
 The PDF/A renderer (`internal/pdf`) embeds the Go fonts (Go Regular, Go

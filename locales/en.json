@@ -292,6 +292,11 @@
       "onlyFolder": "Only messages from this folder",
       "onlyFolderShort": "Only this folder"
     },
+    "pane": {
+      "resizeSidebar": "Resize the folder pane (double click: default)",
+      "resizeList": "Resize the list (double click: default)",
+      "resizeInfo": "Resize the info pane (double click: default)"
+    },
     "window": {
       "loading": "Loading …",
       "print": "Print",

@@ -16,6 +16,9 @@ export type Theme = 'system' | 'light' | 'dark';
 export type Density = 'compact' | 'normal' | 'comfortable';
 export type ViewMode = 'classic' | 'hybrid' | 'chat' | 'terminal';
 
+/** Panes whose width can be dragged (PaneSplitter). */
+export type PaneName = 'sidebar' | 'list' | 'hybrid' | 'chat' | 'info';
+
 interface Stored {
   theme: Theme;
   density: Density;
@@ -29,6 +32,7 @@ interface Stored {
   chatEnterSends: boolean;
   chatSignatures: 'collapsed' | 'shown';
   linksNeedModifier?: boolean;
+  paneWidths?: Partial<Record<PaneName, number>>;
 }
 
 const KEY = 'tuxmail.prefs.v2';
@@ -60,6 +64,8 @@ class Prefs {
   chatSignatures = $state<'collapsed' | 'shown'>('collapsed');
   /** Links in a mail open only with Ctrl/Cmd+click (security option, off by default). */
   linksNeedModifier = $state(false);
+  /** Dragged pane widths in px; a missing entry means the default width. Per device. */
+  paneWidths = $state<Partial<Record<PaneName, number>>>({});
   systemDark = $state(false);
   private api: Api | null = null;
   private syncTimer: ReturnType<typeof setTimeout> | null = null;
@@ -77,6 +83,7 @@ class Prefs {
     this.chatEnterSends = s.chatEnterSends ?? true;
     this.chatSignatures = s.chatSignatures ?? 'collapsed';
     this.linksNeedModifier = s.linksNeedModifier ?? false;
+    this.paneWidths = { ...(s.paneWidths ?? {}) };
     this.applyI18n();
     if (typeof matchMedia !== 'undefined') {
       const mq = matchMedia('(prefers-color-scheme: dark)');
@@ -134,6 +141,12 @@ class Prefs {
     if (v.chatSignatures) this.chatSignatures = v.chatSignatures as 'collapsed' | 'shown';
   }
 
+  /** CSS length of a dragged pane, undefined for the default of the style sheet. */
+  paneWidth(pane: PaneName): string | undefined {
+    const w = this.paneWidths[pane];
+    return typeof w === 'number' && w > 0 ? `${w}px` : undefined;
+  }
+
   setLocale(code: string) {
     this.locale = code;
     this.applyI18n();
@@ -160,6 +173,7 @@ class Prefs {
         chatEnterSends: this.chatEnterSends,
         chatSignatures: this.chatSignatures,
         linksNeedModifier: this.linksNeedModifier,
+        paneWidths: $state.snapshot(this.paneWidths),
       };
       localStorage.setItem(KEY, JSON.stringify(s));
     } catch {
