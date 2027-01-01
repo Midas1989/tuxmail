@@ -25,9 +25,9 @@ ARG FRONTEND=build
 # Pinned by digest of the multi-arch index (re-audit ND-08). Dependabot's
 # docker ecosystem (.github/dependabot.yml, directory /build/docker) keeps tag
 # and digest current. The digests were read from the registry on 2026-11-05 (debian, node: 2026-11-28; golang: 2027-01-01).
-FROM --platform=$BUILDPLATFORM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS node-base
-FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS go-base
-FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runtime-base
+FROM --platform=$BUILDPLATFORM docker.io/library/node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS node-base
+FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS go-base
+FROM docker.io/library/debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS runtime-base
 
 # ---------------------------------------------------------------- frontend
 FROM node-base AS frontend-build
