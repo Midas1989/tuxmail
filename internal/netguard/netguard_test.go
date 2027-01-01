@@ -5,6 +5,7 @@ package netguard
 import (
 	"context"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -109,6 +110,9 @@ func TestDefaultTransportGuarded(t *testing.T) {
 	if resp, err := http.Get(ts.URL); err != nil {
 		t.Fatal("unrestricted without policy:", err)
 	} else {
+		// Read it all: otherwise Go 1.27 drains the body in the background
+		// and may keep the connection only after SetPolicy below.
+		_, _ = io.Copy(io.Discard, resp.Body)
 		resp.Body.Close()
 	}
 
@@ -132,11 +136,8 @@ func TestDefaultTransportGuarded(t *testing.T) {
 	} else {
 		resp.Body.Close()
 	}
-	req, _ := http.NewRequestWithContext(Trusted(context.Background()), "GET", ts.URL, nil)
-	if resp, err := http.DefaultClient.Do(req); err != nil {
-		t.Fatal("trusted context blocked:", err)
-	} else {
-		resp.Body.Close()
+	if _, err := http.Get(ts.URL); !errors.Is(err, ErrBlocked) {
+		t.Fatalf("loopback reachable after a trusted request: %v", err)
 	}
 	// Allowlisted host:port.
 	r, err := ParseRule(ts.Listener.Addr().String())
@@ -154,6 +155,26 @@ func TestDefaultTransportGuarded(t *testing.T) {
 	_, port, _ := net.SplitHostPort(ts.Listener.Addr().String())
 	if _, err := http.Get("http://localhost:" + port); err == nil {
 		t.Fatal("localhost reachable by name")
+	}
+}
+
+// TestPolicyClosesIdleConnections: a connection from before SetPolicy was not
+// checked and must not serve later requests. The body is read, so every Go
+// version keeps the connection (since Go 1.27 also without reading it).
+func TestPolicyClosesIdleConnections(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("internal")) }))
+	defer ts.Close()
+	t.Cleanup(func() { SetPolicy(nil) })
+	SetPolicy(nil)
+	resp, err := http.Get(ts.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	SetPolicy(&Policy{})
+	if _, err := http.Get(ts.URL); !errors.Is(err, ErrBlocked) {
+		t.Fatalf("connection from before the policy reused: %v", err)
 	}
 }
 
