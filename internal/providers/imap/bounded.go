@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
@@ -51,6 +52,30 @@ func hangUp(c *imapclient.Client, drain func()) {
 		_ = c.Close()
 		close(done)
 	}()
+	drain()
+	<-done
+}
+
+// failedCloseWait bounds the wait of closeFailed for the reader goroutine.
+const failedCloseWait = 5 * time.Second
+
+// closeFailed releases a command after reading a literal failed (connection
+// lost or closed). The failed read already handed the decoder back to the
+// reader goroutine of the client, and drain would read the same literal again:
+// a data race. So that goroutine ends first. It may only still be blocked
+// handing over data that had arrived before; then drain has to release it.
+func closeFailed(c *imapclient.Client, drain func()) {
+	done := make(chan struct{})
+	go func() {
+		_ = c.Close()
+		close(done)
+	}()
+	t := time.NewTimer(failedCloseWait)
+	defer t.Stop()
+	select {
+	case <-done:
+	case <-t.C:
+	}
 	drain()
 	<-done
 }
@@ -105,8 +130,11 @@ func collectFetch(c *imapclient.Client, cmd *imapclient.FetchCommand, maxSection
 					var ok bool
 					var err error
 					b, ok, err = readLimited(item.Literal, limit)
+					if err == nil && ok && int64(len(b)) < item.Literal.Size() {
+						err = io.ErrUnexpectedEOF // the server hung up within the literal
+					}
 					if err != nil {
-						_ = cmd.Close()
+						closeFailed(c, func() { _ = cmd.Close() })
 						return nil, err
 					}
 					if !ok {

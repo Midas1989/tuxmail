@@ -255,3 +255,70 @@ func (zeroReader) Read(p []byte) (int, error) {
 	}
 	return len(p), nil
 }
+
+// lockFreeConn is a connection whose reads end with err after data. Unlike a
+// TCP connection it has no locks that would order the goroutines reading it,
+// so -race reports every unsynchronised use of the decoder.
+type lockFreeConn struct {
+	net.Conn // writes and addresses
+	data     *strings.Reader
+	err      error
+}
+
+func (c *lockFreeConn) Read(b []byte) (int, error) {
+	if c.data.Len() == 0 {
+		return 0, c.err
+	}
+	return c.data.Read(b)
+}
+func (c *lockFreeConn) SetReadDeadline(time.Time) error { return nil }
+func (c *lockFreeConn) Close() error                    { return nil }
+
+// The connection ends while a body is read (cancelled sync, program exit, or
+// the server hangs up): the command is released without touching the decoder
+// that the reader goroutine of the client uses again by then (see closeFailed;
+// only -race shows the difference), and a truncated body is an error.
+func TestCollectFetchConnectionLostWithinLiteral(t *testing.T) {
+	for _, connErr := range []error{net.ErrClosed, io.EOF} {
+		t.Run(connErr.Error(), func(t *testing.T) {
+			for range 50 {
+				local, peer := net.Pipe()
+				go func() { _, _ = io.Copy(io.Discard, peer) }()
+				started := make(chan struct{})
+				conn := &gatedConn{Conn: &lockFreeConn{
+					Conn: local,
+					data: strings.NewReader(fmt.Sprintf("* 1 FETCH (UID 1 BODY[] {%d}\r\n%s", 1<<20, strings.Repeat("a", 8<<10))),
+					err:  connErr,
+				}, greeting: strings.NewReader("* OK [CAPABILITY IMAP4rev1] ready\r\n"), started: started}
+				c := imapclient.New(conn, nil)
+				cmd := c.Fetch(imap.UIDSet{imap.UIDRange{Start: 1, Stop: 1}}, &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{{Peek: true}}})
+				close(started)
+				start := time.Now()
+				if msgs, err := collectFetch(c, cmd, 2<<20, maxFetchTotal, 10); err == nil || len(msgs) != 0 {
+					t.Errorf("msgs = %d, err = %v, want an error and no message", len(msgs), err)
+				}
+				if d := time.Since(start); d > failedCloseWait {
+					t.Errorf("took %v", d)
+				}
+				c.Close()
+				local.Close()
+				peer.Close()
+			}
+		})
+	}
+}
+
+// gatedConn sends the greeting at once and the rest after the command started.
+type gatedConn struct {
+	net.Conn
+	greeting *strings.Reader
+	started  <-chan struct{}
+}
+
+func (c *gatedConn) Read(b []byte) (int, error) {
+	if c.greeting.Len() > 0 {
+		return c.greeting.Read(b)
+	}
+	<-c.started
+	return c.Conn.Read(b)
+}
