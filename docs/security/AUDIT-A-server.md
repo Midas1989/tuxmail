@@ -117,8 +117,9 @@ listener itself, which trusts loopback as reverse proxy), the LAN, `169.254.169.
   * `init()` installs the guarded dialer in `http.DefaultTransport` (covers `http.DefaultClient`, clients without
     a transport and clones of the default transport). Mail protocol dialers (IMAP, SMTP, POP3, Sieve,
     autoconfig probes) use `netguard.Dialer`. Without a policy (desktop mode) nothing changes.
-  * Administrator-configured endpoints are exempt: OIDC discovery/token/JWKS use `netguard.TrustedClient`,
-    Gotenberg uses `netguard.Trusted(ctx)`. A configured environment proxy may be internal; the target is then
+  * Administrator-configured endpoints are exempt: OIDC discovery/token/JWKS and Gotenberg use
+    `netguard.TrustedClient` with connections of its own (up to 1.3.7 Gotenberg shared the connections of
+    user-configured requests, which could reach it that way). A configured environment proxy may be internal; the target is then
     checked by resolving it before the proxy.
   * Config: `security.allow_private_networks` (default `false`), `security.allowed_networks` (validated);
     `server.New` installs the policy. Ansible: `tuxmail_security_allow_private_networks` (default `false`),
