@@ -291,6 +291,11 @@
       "onlyFolder": "Nur Nachrichten aus diesem Ordner",
       "onlyFolderShort": "Nur dieser Ordner"
     },
+    "pane": {
+      "resizeSidebar": "Breite der Ordnerleiste ändern (Doppelklick: Standard)",
+      "resizeList": "Breite der Liste ändern (Doppelklick: Standard)",
+      "resizeInfo": "Breite der Infoleiste ändern (Doppelklick: Standard)"
+    },
     "window": {
       "loading": "Wird geladen …",
       "print": "Drucken",

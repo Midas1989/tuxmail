@@ -18,6 +18,7 @@
   import MessageList from '../components/mail/MessageList.svelte';
   import ReadingPane from '../components/mail/ReadingPane.svelte';
   import ChatWorkspace from '../components/chat/ChatWorkspace.svelte';
+  import PaneSplitter from '../components/common/PaneSplitter.svelte';
   import HybridList from '../components/mail/HybridList.svelte';
   import Conversation from '../components/chat/Conversation.svelte';
   import OriginalMailDialog from '../components/chat/OriginalMailDialog.svelte';
@@ -125,7 +126,10 @@
 <ChatWorkspace />
 {:else}
 <div class="mail">
-  <div class="sidebar-inline"><Sidebar /></div>
+  <div class="sidebar-inline" style:--dragged={prefs.paneWidth('sidebar')}>
+    <Sidebar />
+    <PaneSplitter pane="sidebar" label={t('mail.pane.resizeSidebar')} min={180} max={480} room={610} />
+  </div>
   {#if app.sidebarOpen}
     <div class="drawer-backdrop" transition:fade={{ duration: 120 }} onclick={() => (app.sidebarOpen = false)} role="presentation"></div>
     <div class="drawer" transition:fly={{ x: -280, duration: 180 }}><Sidebar /></div>
@@ -176,14 +180,14 @@
       </button>
     </header>
 
-    <div class="panes" class:has-selection={hasSelection} data-mode={prefs.viewMode}>
+    <div class="panes" class:has-selection={hasSelection} data-mode={prefs.viewMode} style:--list-w={prefs.paneWidth(hybrid ? 'hybrid' : 'list')}>
       {#if prefs.viewMode === 'terminal' && !phone.current}
         <TerminalView />
       {:else if hybrid}
-        <div class="pane-list"><HybridList title={scopeTitle} subtitle={scopeSub} /></div>
+        <div class="pane-list"><HybridList title={scopeTitle} subtitle={scopeSub} /><PaneSplitter pane="hybrid" label={t('mail.pane.resizeList')} min={280} room={300} /></div>
         <div class="pane-detail"><Conversation hybrid /></div>
       {:else}
-        <div class="pane-list"><MessageList /></div>
+        <div class="pane-list"><MessageList /><PaneSplitter pane="list" label={t('mail.pane.resizeList')} min={300} room={300} /></div>
         <div class="pane-detail"><ReadingPane /></div>
       {/if}
     </div>
@@ -213,7 +217,11 @@
     overflow: hidden;
   }
   .sidebar-inline {
+    position: relative;
     display: flex;
+    flex: none;
+    /* Activity bar, list and mail keep their room when the window gets smaller. */
+    --tm-sidebar-w: min(var(--dragged, 264px), calc(100vw - 680px));
   }
   .main {
     flex: 1;
@@ -291,7 +299,8 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(320px, 400px) 1fr;
+    /* A dragged width shrinks again when the window leaves no room for it. */
+    grid-template-columns: minmax(300px, var(--list-w, 400px)) minmax(300px, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
   /* The terminal view is a single child (list and reader live inside it) and takes the whole width. */
@@ -299,7 +308,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .panes[data-mode='hybrid'] {
-    grid-template-columns: minmax(280px, 340px) 1fr;
+    grid-template-columns: minmax(280px, var(--list-w, 340px)) minmax(300px, 1fr);
   }
   .pane-list,
   .pane-detail {
@@ -313,6 +322,7 @@
     flex: 1;
   }
   .pane-list {
+    position: relative;
     border-right: 1px solid var(--tm-line);
   }
   .drawer-backdrop {
@@ -350,6 +360,9 @@
     }
     .pane-list {
       border-right: none;
+    }
+    .pane-list > :global(.splitter) {
+      display: none;
     }
     .panes.has-selection .pane-list,
     .panes:not(.has-selection) .pane-detail {

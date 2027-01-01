@@ -4,7 +4,9 @@
   No folders, no mail toolbar. On phones: list -> full-screen chat with back button.
 -->
 <script lang="ts">
-  import { app } from '../../state';
+  import { app, prefs } from '../../state';
+  import { t } from '../../i18n/index.svelte';
+  import PaneSplitter from '../common/PaneSplitter.svelte';
   import ChatList from './ChatList.svelte';
   import Conversation from './Conversation.svelte';
   import InfoPanel from './InfoPanel.svelte';
@@ -13,11 +15,11 @@
   import ChatDialogs from './ChatDialogs.svelte';
 </script>
 
-<div class="ws" class:has-selection={app.selectedConversationId != null} class:info={app.infoOpen && app.conversation}>
-  <div class="list"><ChatList /></div>
+<div class="ws" class:has-selection={app.selectedConversationId != null} class:info={app.infoOpen && app.conversation} style:--list-w={prefs.paneWidth('chat')} style:--info-w={prefs.paneWidth('info')}>
+  <div class="list"><ChatList /><PaneSplitter pane="chat" label={t('mail.pane.resizeList')} min={260} room={app.infoOpen && app.conversation ? 620 : 340} /></div>
   <div class="conv"><Conversation /></div>
   {#if app.infoOpen && app.conversation}
-    <div class="side"><InfoPanel /></div>
+    <div class="side"><InfoPanel /><PaneSplitter pane="info" side="left" label={t('mail.pane.resizeInfo')} min={260} max={600} room={620} /></div>
   {/if}
 </div>
 
@@ -35,12 +37,12 @@
     min-width: 0;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(300px, 380px) 1fr;
+    grid-template-columns: minmax(260px, var(--list-w, 380px)) minmax(340px, 1fr);
     grid-template-rows: minmax(0, 1fr);
     overflow: hidden;
   }
   .ws.info {
-    grid-template-columns: minmax(300px, 380px) 1fr minmax(280px, 340px);
+    grid-template-columns: minmax(260px, var(--list-w, 380px)) minmax(340px, 1fr) minmax(260px, var(--info-w, 340px));
   }
   .list,
   .conv,
@@ -55,12 +57,16 @@
   .side > :global(*) {
     flex: 1;
   }
+  .list,
+  .side {
+    position: relative;
+  }
   .list {
     border-right: 1px solid var(--tm-line);
   }
   @media (max-width: 1199px) {
     .ws.info {
-      grid-template-columns: minmax(280px, 340px) 1fr;
+      grid-template-columns: minmax(260px, var(--list-w, 340px)) minmax(340px, 1fr);
     }
     .side {
       position: fixed;
@@ -74,6 +80,9 @@
       background: var(--tm-bg);
       box-shadow: var(--tm-shadow-lg);
     }
+    .side > :global(.splitter) {
+      display: none;
+    }
   }
   @media (max-width: 899px) {
     .ws,
@@ -82,6 +91,9 @@
     }
     .list {
       border-right: none;
+    }
+    .list > :global(.splitter) {
+      display: none;
     }
     .ws.has-selection .list,
     .ws:not(.has-selection) .conv {

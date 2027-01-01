@@ -55,6 +55,7 @@ ARG TARGETARCH
 ARG VERSION=dev
 WORKDIR /src
 COPY go.mod go.sum ./
+COPY third_party/ ./third_party/
 RUN --mount=type=cache,target=/root/go/pkg/mod go mod download
 COPY . .
 COPY --from=frontend /out/ /src/web/dist/
