@@ -174,6 +174,7 @@ func TestParseErrors(t *testing.T) {
 		{`"a b"~x`, 6, "proximity"},
 		{`ä a)`, 4, "unbalanced"}, // columns count characters, not bytes
 		{strings.Repeat("(", 100) + "a" + strings.Repeat(")", 100), 65, "nested too deeply"},
+		{strings.Repeat("!", 63) + "-a", 65, "nested too deeply"},
 	}
 	for _, c := range cases {
 		_, err := Parse(c.in)

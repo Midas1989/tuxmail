@@ -17,7 +17,7 @@ import (
 // guarantees linear-time matching).
 const MaxRegexLen = 256
 
-// MaxDepth limits the nesting depth of parentheses and NOT.
+// MaxDepth limits the nesting depth of parentheses, NOT and '-'.
 const MaxDepth = 64
 
 // Fields lists the known field names (after alias normalization). "header.<Name>"
@@ -367,6 +367,12 @@ func (p *parser) parseUnary(field string) (Node, error) {
 	if p.pos < len(p.in) && (p.in[p.pos] == '-' || p.in[p.pos] == '+') && p.pos+1 < len(p.in) && !spaceAt(p.in, p.pos+1) {
 		neg := p.in[p.pos] == '-'
 		p.pos++
+		if neg { // the same nesting level as the NOT it is written back as
+			if err := p.enter(); err != nil {
+				return nil, err
+			}
+			defer func() { p.depth-- }()
+		}
 		c, err := p.parsePrimary(field)
 		if err != nil || c == nil {
 			return nil, err
